@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epping West Band — Roll Call</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* Header */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      font-size: 26px;
+      background: rgba(255,255,255,0.12);
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: transform 0.06s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+
+    .nav-btn {
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .nav-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 18px;
+      font-size: 0.94rem;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 9px 14px;
+      font-size: 0.88rem;
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      padding: 9px 12px;
+      font-size: 0.84rem;
+    }
+
+    /* Top-Level Band Selection */
+    .band-bar-wrap {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .band-bar {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .band-bar-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .band-switcher {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .band-pill {
+      padding: 9px 18px;
+      border-radius: 9px;
+      background: transparent;
+      color: #475569;
+      font-size: 0.95rem;
+    }
+    .band-pill.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    main {
+      max-width: 900px;
+      margin: 26px auto;
+      padding: 0 16px 60px;
+    }
+
+    /* Student Check-In */
+    .kiosk-hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 4px 16px rgba(15,23,42,0.05);
+    }
+    .kiosk-title {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+    .kiosk-subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 18px 50px 18px 20px;
+      font-size: 1.25rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: #f8fafc;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .clear-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--text);
+      font-size: 1.1rem;
+      display: none;
+    }
+    .clear-btn.visible { display: block; }
+
+    .recent-banner {
+      margin-top: 14px;
+      background: var(--success-bg);
+      border: 1px solid #86efac;
+      color: var(--success);
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .typeahead-results {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .match-row {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .match-row.checked-in {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+    .student-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .badge-Training { background: #e0f2fe; color: #0369a1; }
+    .badge-Intermediate { background: #ede9fe; color: #6d28d9; }
+    .badge-Senior { background: #fef3c7; color: #b45309; }
+
+    .checkin-btn {
+      padding: 12px 22px;
+      font-size: 1rem;
+      background: var(--primary);
+      color: #fff;
+      min-width: 150px;
+    }
+    .checkin-btn:hover { background: var(--primary-dark); }
+
+    .checked-state {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--success);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .undo-btn {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .idle-hint {
+      margin-top: 16px;
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      font-size: 0.96rem;
+    }
+
+    /* Card Panels (Parent Volunteer & Admin) */
+    .card-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stats-line {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 4px 0 0;
+    }
+
+    /* QR Box */
+    .qr-panel {
+      background: #f8fafc;
+      border: 2px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .qr-panel h3 {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+    }
+    .qr-meta {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin: 0 0 14px;
+    }
+    .qr-canvas-wrap {
+      display: inline-block;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    #qrCanvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+    .qr-payload {
+      margin: 12px auto 0;
+      max-width: 560px;
+      background: #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      word-break: break-all;
+      color: #1e293b;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .form-row input {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+    .table-wrap { overflow-x: auto; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .pill-present { background: var(--success-bg); color: var(--success); }
+    .pill-absent { background: #f1f5f9; color: var(--muted); }
+    .pill-pending { background: var(--warning-bg); color: var(--warning); }
+    .pill-synced { background: var(--success-bg); color: var(--success); }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #fff;
+      padding: 13px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.22);
+      transition: transform 0.25s ease;
+      z-index: 50;
+      text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🎺</div>
+    <div>
+      <h1>Epping West Band — Roll Call</h1>
+      <p id="headerDateLabel">Loading date...</p>
+    </div>
+  </div>
+
+  <nav class="nav-controls">
+    <button class="nav-btn active" data-view="kiosk">Student Check-In</button>
+    <button class="nav-btn" data-view="volunteer">Parent Volunteer</button>
+    <button class="nav-btn" data-view="admin">Admin</button>
+  </nav>
+</header>
+
+<!-- TOP-LEVEL BAND SELECTION -->
+<div class="band-bar-wrap">
+  <div class="band-bar">
+    <span class="band-bar-label">Current Rehearsal Band:</span>
+    <div class="band-switcher" id="bandSwitcher">
+      <button class="band-pill" data-band="Training">Training</button>
+      <button class="band-pill" data-band="Intermediate">Intermediate</button>
+      <button class="band-pill" data-band="Senior">Senior</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- 1. STUDENT CHECK-IN VIEW -->
+  <section id="kioskView">
+    <div class="kiosk-hero">
+      <h2 class="kiosk-title" id="kioskBandHeading">Training Band Check-In</h2>
+      <p class="kiosk-subtitle">Start typing your name below, then tap <strong>Mark Present</strong>.</p>
+
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Type your name..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="clear-btn" aria-label="Clear search">×</button>
+      </div>
+
+      <div id="recentBanner" class="recent-banner hidden"></div>
+      <div id="typeaheadArea"></div>
+    </div>
+  </section>
+
+  <!-- 2. PARENT VOLUNTEER VIEW (Today's Attendance/Absence + Generate Today's QR Code) -->
+  <section id="volunteerView" class="hidden">
+    <div class="card-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="volunteerTitle">Training Band — Today's Attendance</h2>
+          <p class="stats-line" id="volunteerSummary">Present: 0 • Absent: 0 • Total: 0</p>
+        </div>
+        <button id="generateQrBtn" class="btn-primary">Generate Today's Attendance QR</button>
+      </div>
+
+      <div id="qrPanel" class="qr-panel hidden">
+        <h3 id="qrTitle">Today's Attendance QR</h3>
+        <p class="qr-meta" id="qrMeta"></p>
+        <div class="qr-canvas-wrap">
+          <canvas id="qrCanvas"></canvas>
+        </div>
+        <div class="qr-payload" id="qrPayloadText"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Instrument</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="volunteerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ADMIN VIEW (Sync Roster + Sync & View Full Cached Attendance Records) -->
+  <section id="adminView" class="hidden">
+    <div class="card-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="adminRosterTitle">Manage & Sync Roster — Training Band</h2>
+          <p class="stats-line">Sync the student list from the source of truth, or update members locally (max 127 per band).</p>
+        </div>
+        <button id="syncRosterBtn" class="btn-primary">Sync Roster</button>
+      </div>
+
+      <div class="form-row">
+        <input id="syncUrlInput" type="url" placeholder="Optional: Server / Google Apps Script API URL (blank = simulate API)" />
+        <button id="saveSyncUrlBtn" class="btn-secondary">Save URL</button>
+      </div>
+
+      <form id="addStudentForm" class="form-row">
+        <input id="newStudentName" type="text" placeholder="Student Full Name" required />
+        <input id="newStudentInstrument" type="text" placeholder="Instrument (e.g. Clarinet)" required />
+        <button type="submit" class="btn-secondary">Add Member</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID #</th>
+              <th>Student Name</th>
+              <th>Instrument</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminRosterTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="adminRecordsTitle">Full Cached Attendance Records — Training Band</h2>
+          <p class="stats-line" id="adminRecordsCount">0 cached records</p>
+        </div>
+        <div class="panel-actions">
+          <button id="syncAttendanceBtn" class="btn-primary">Sync Cached Data to Server</button>
+          <button id="resetDemoBtn" class="btn-danger">Reset Demo Data</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Band</th>
+              <th>ID #</th>
+              <th>Student Name</th>
+              <th>Instrument</th>
+              <th>Sync Status</th>
+            </tr>
+          </thead>
+          <tbody id="adminRecordsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. OPTION A BINARY BIT-PACKING + BASE45 (RFC 9285)
+  //    Header (3 bytes): [4b version=1][2b band][14b daysSince2025-01-01][4b 0]
+  //    Record (3 bytes): [7b studentNum (0..126)][17b secondsSinceMidnight (0..86399)]
+  // =========================================================================
+  const BASE45_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+  const BAND_INDEX = { Training: 0, Intermediate: 1, Senior: 2 };
+
+  function encodeBase45(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 2) {
+      if (i + 1 < bytes.length) {
+        let val = (bytes[i] << 8) | bytes[i + 1];
+        const c = val % 45;
+        val = Math.floor(val / 45);
+        const b = val % 45;
+        const a = Math.floor(val / 45);
+        out += BASE45_ALPHABET[c] + BASE45_ALPHABET[b] + BASE45_ALPHABET[a];
+      } else {
+        const val = bytes[i];
+        const b = val % 45;
+        const a = Math.floor(val / 45);
+        out += BASE45_ALPHABET[b] + BASE45_ALPHABET[a];
+      }
+    }
+    return out;
+  }
+
+  function daysSinceEpoch2025(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const target = Date.UTC(y, m - 1, d);
+    const epoch = Date.UTC(2025, 0, 1);
+    return Math.max(0, Math.min(16383, Math.round((target - epoch) / 86400000)));
+  }
+
+  function packAttendanceToBase45(band, dateStr, records, bandRoster) {
+    const version = 1;
+    const bandCode = BAND_INDEX[band] ?? 0;
+    const dayOffset = daysSinceEpoch2025(dateStr);
+
+    const bytes = new Uint8Array(3 + records.length * 3);
+    bytes[0] = ((version & 0x0F) << 4) | ((bandCode & 0x03) << 2) | ((dayOffset >> 12) & 0x03);
+    bytes[1] = (dayOffset >> 4) & 0xFF;
+    bytes[2] = (dayOffset & 0x0F) << 4;
+
+    const sortedRecords = [...records].sort((a, b) => {
+      const numA = a.studentNum ?? bandRoster.find(s => s.id === a.studentId)?.num ?? 0;
+      const numB = b.studentNum ?? bandRoster.find(s => s.id === b.studentId)?.num ?? 0;
+      return numA - numB;
+    });
+
+    sortedRecords.forEach((rec, idx) => {
+      const studentNum = (rec.studentNum ?? bandRoster.find(s => s.id === rec.studentId)?.num ?? 0) & 0x7F;
+      const secOfDay = Math.max(0, Math.min(86399, rec.secOfDay ?? 0));
+
+      const offset = 3 + idx * 3;
+      bytes[offset] = ((studentNum & 0x7F) << 1) | ((secOfDay >> 16) & 0x01);
+      bytes[offset + 1] = (secOfDay >> 8) & 0xFF;
+      bytes[offset + 2] = secOfDay & 0xFF;
+    });
+
+    return {
+      byteLength: bytes.length,
+      base45: encodeBase45(bytes)
+    };
+  }
+
+  // =========================================================================
+  // 2. SELF-CONTAINED OFFLINE QR CODE GENERATOR (ISO/IEC 18004, Alphanumeric, EC M)
+  // =========================================================================
+  const QR = (() => {
+    const EC_M_TABLE = [
+      null,
+      [26, 10, 1, 16, 0, 0],
+      [44, 16, 1, 28, 0, 0],
+      [70, 26, 1, 44, 0, 0],
+      [100, 18, 2, 32, 0, 0],
+      [134, 24, 2, 43, 0, 0],
+      [172, 16, 4, 27, 0, 0],
+      [196, 18, 4, 31, 0, 0],
+      [242, 22, 2, 38, 2, 39],
+      [292, 22, 3, 36, 2, 37],
+      [346, 26, 4, 43, 1, 44],
+      [404, 30, 1, 50, 4, 51],
+      [466, 22, 6, 36, 2, 37],
+      [532, 22, 8, 37, 1, 38],
+      [581, 24, 4, 40, 5, 41],
+      [655, 24, 5, 41, 5, 42],
+      [733, 28, 7, 45, 3, 46],
+      [815, 28, 10, 46, 1, 47],
+      [901, 26, 9, 43, 4, 44],
+      [991, 26, 3, 44, 11, 45],
+      [1085, 26, 3, 41, 13, 42]
+    ];
+
+    const ALIGN_POS = [
+      null, [], [6,18], [6,22], [6,26], [6,30], [6,34],
+      [6,22,38], [6,24,42], [6,26,46], [6,28,50], [6,30,54], [6,32,58], [6,34,62],
+      [6,26,46,66], [6,26,48,70], [6,26,50,74], [6,30,54,78], [6,30,56,82], [6,30,58,86], [6,34,62,90]
+    ];
+
+    const EXP = new Uint8Array(512);
+    const LOG = new Uint8Array(256);
+    {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11D;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    }
+
+    function gfMul(a, b) {
+      return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+    }
+
+    function rsGenerator(degree) {
+      let poly = [1];
+      for (let i = 0; i < degree; i++) {
+        const next = new Array(poly.length + 1).fill(0);
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= gfMul(poly[j], EXP[i]);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+
+    function rsRemainder(data, ecCount) {
+      const gen = rsGenerator(ecCount);
+      const msg = new Uint8Array(data.length + ecCount);
+      msg.set(data);
+      for (let i = 0; i < data.length; i++) {
+        const coef = msg[i];
+        if (coef !== 0) {
+          for (let j = 0; j < gen.length; j++) {
+            msg[i + j] ^= gfMul(gen[j], coef);
+          }
+        }
+      }
+      return msg.slice(data.length);
+    }
+
+    function bchFormat(ecBits, mask) {
+      const data = (ecBits << 3) | mask;
+      let rem = data << 10;
+      const gen = 0x537;
+      for (let i = 14; i >= 10; i--) {
+        if ((rem >> i) & 1) rem ^= gen << (i - 10);
+      }
+      return ((data << 10) | rem) ^ 0x5412;
+    }
+
+    function bchVersion(ver) {
+      let rem = ver << 12;
+      const gen = 0x1F25;
+      for (let i = 17; i >= 12; i--) {
+        if ((rem >> i) & 1) rem ^= gen << (i - 12);
+      }
+      return (ver << 12) | rem;
+    }
+
+    function chooseVersion(charLen) {
+      for (let v = 1; v <= 20; v++) {
+        const [, , g1B, g1D, g2B, g2D] = EC_M_TABLE[v];
+        const totalDataBits = (g1B * g1D + g2B * g2D) * 8;
+        const countBits = v <= 9 ? 9 : 11;
+        const neededBits = 4 + countBits + Math.floor(charLen / 2) * 11 + (charLen % 2) * 6;
+        if (neededBits <= totalDataBits) return v;
+      }
+      throw new Error('Payload too large for QR Version 1-20');
+    }
+
+    function buildCodewords(text, version) {
+      const [, ecPerBlock, g1B, g1D, g2B, g2D] = EC_M_TABLE[version];
+      const totalDataCW = g1B * g1D + g2B * g2D;
+      const totalDataBits = totalDataCW * 8;
+
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+      };
+
+      pushBits(0b0010, 4);
+      pushBits(text.length, version <= 9 ? 9 : 11);
+
+      for (let i = 0; i < text.length; i += 2) {
+        const c1 = BASE45_ALPHABET.indexOf(text[i]);
+        if (c1 < 0) throw new Error('Invalid Alphanumeric char: ' + text[i]);
+        if (i + 1 < text.length) {
+          const c2 = BASE45_ALPHABET.indexOf(text[i + 1]);
+          if (c2 < 0) throw new Error('Invalid Alphanumeric char: ' + text[i + 1]);
+          pushBits(c1 * 45 + c2, 11);
+        } else {
+          pushBits(c1, 6);
+        }
+      }
+
+      const termLen = Math.min(4, totalDataBits - bits.length);
+      for (let i = 0; i < termLen; i++) bits.push(0);
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCW = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let byte = 0;
+        for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+        dataCW.push(byte);
+      }
+
+      const pads = [0xEC, 0x11];
+      let pIdx = 0;
+      while (dataCW.length < totalDataCW) {
+        dataCW.push(pads[pIdx++ % 2]);
+      }
+
+      const dataBlocks = [];
+      const ecBlocks = [];
+      let offset = 0;
+      for (let b = 0; b < g1B; b++) {
+        const blk = dataCW.slice(offset, offset + g1D);
+        offset += g1D;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsRemainder(blk, ecPerBlock));
+      }
+      for (let b = 0; b < g2B; b++) {
+        const blk = dataCW.slice(offset, offset + g2D);
+        offset += g2D;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsRemainder(blk, ecPerBlock));
+      }
+
+      const finalCW = [];
+      const maxD = Math.max(g1D, g2D);
+      for (let col = 0; col < maxD; col++) {
+        for (const blk of dataBlocks) {
+          if (col < blk.length) finalCW.push(blk[col]);
+        }
+      }
+      for (let col = 0; col < ecPerBlock; col++) {
+        for (const blk of ecBlocks) finalCW.push(blk[col]);
+      }
+      return finalCW;
+    }
+
+    function createMatrix(version, codewords) {
+      const S = 17 + 4 * version;
+      const grid = Array.from({ length: S }, () => new Int8Array(S));
+      const reserved = Array.from({ length: S }, () => new Uint8Array(S));
+
+      const setMod = (r, c, val) => {
+        grid[r][c] = val ? 1 : 0;
+        reserved[r][c] = 1;
+      };
+
+      const drawFinder = (r0, c0) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const r = r0 + dr, c = c0 + dc;
+            if (r < 0 || r >= S || c < 0 || c >= S) continue;
+            const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+            const isBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+            const isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            setMod(r, c, inOuter && (isBorder || isCenter));
+          }
+        }
+      };
+
+      drawFinder(0, 0);
+      drawFinder(0, S - 7);
+      drawFinder(S - 7, 0);
+
+      const pos = ALIGN_POS[version];
+      for (const r0 of pos) {
+        for (const c0 of pos) {
+          if (reserved[r0][c0]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+              setMod(r0 + dr, c0 + dc, dark);
+            }
+          }
+        }
+      }
+
+      for (let i = 8; i < S - 8; i++) {
+        if (!reserved[6][i]) setMod(6, i, i % 2 === 0);
+        if (!reserved[i][6]) setMod(i, 6, i % 2 === 0);
+      }
+
+      setMod(S - 8, 8, 1);
+      for (let i = 0; i < 9; i++) {
+        if (i !== 6) {
+          reserved[8][i] = 1;
+          reserved[i][8] = 1;
+        }
+      }
+      for (let i = 0; i < 8; i++) reserved[8][S - 1 - i] = 1;
+      for (let i = 0; i < 7; i++) reserved[S - 1 - i][8] = 1;
+
+      if (version >= 7) {
+        const verBits = bchVersion(version);
+        for (let i = 0; i < 18; i++) {
+          const bit = (verBits >> i) & 1;
+          const a = Math.floor(i / 3), b = i % 3;
+          setMod(S - 11 + b, a, bit);
+          setMod(a, S - 11 + b, bit);
+        }
+      }
+
+      let bitIdx = 0;
+      const totalBits = codewords.length * 8;
+      let up = true;
+      for (let col = S - 1; col >= 1; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < S; step++) {
+          const r = up ? S - 1 - step : step;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = col - dx;
+            if (!reserved[r][c]) {
+              let bit = 0;
+              if (bitIdx < totalBits) {
+                bit = (codewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+              grid[r][c] = bit;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      const maskFn = [
+        (r, c) => (r + c) % 2 === 0,
+        (r, c) => r % 2 === 0,
+        (r, c) => c % 3 === 0,
+        (r, c) => (r + c) % 3 === 0,
+        (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+        (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+        (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+        (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+      ];
+
+      let bestScore = Infinity;
+      let bestGrid = null;
+
+      for (let m = 0; m < 8; m++) {
+        const cand = grid.map((row, r) => row.map((v, c) => (!reserved[r][c] && maskFn[m](r, c)) ? v ^ 1 : v));
+
+        const fmt = bchFormat(0b00, m);
+        for (let i = 0; i <= 5; i++) cand[8][i] = (fmt >> (14 - i)) & 1;
+        cand[8][7] = (fmt >> 8) & 1;
+        cand[8][8] = (fmt >> 7) & 1;
+        cand[7][8] = (fmt >> 6) & 1;
+        for (let i = 0; i <= 5; i++) cand[5 - i][8] = (fmt >> i) & 1;
+        for (let i = 0; i <= 6; i++) cand[S - 1 - i][8] = (fmt >> (14 - i)) & 1;
+        for (let i = 0; i <= 7; i++) cand[8][S - 8 + i] = (fmt >> (7 - i)) & 1;
+
+        const score = calcPenalty(cand, S);
+        if (score < bestScore) {
+          bestScore = score;
+          bestGrid = cand;
+        }
+      }
+
+      return { size: S, version, matrix: bestGrid };
+    }
+
+    function calcPenalty(mat, S) {
+      let pen = 0;
+      for (let r = 0; r < S; r++) {
+        let runR = 1, runC = 1;
+        for (let i = 1; i < S; i++) {
+          if (mat[r][i] === mat[r][i - 1]) runR++; else { if (runR >= 5) pen += 3 + (runR - 5); runR = 1; }
+          if (mat[i][r] === mat[i - 1][r]) runC++; else { if (runC >= 5) pen += 3 + (runC - 5); runC = 1; }
+        }
+        if (runR >= 5) pen += 3 + (runR - 5);
+        if (runC >= 5) pen += 3 + (runC - 5);
+      }
+      for (let r = 0; r < S - 1; r++) {
+        for (let c = 0; c < S - 1; c++) {
+          const v = mat[r][c];
+          if (v === mat[r][c + 1] && v === mat[r + 1][c] && v === mat[r + 1][c + 1]) pen += 3;
+        }
+      }
+      const checkLine = (getBit) => {
+        for (let i = 0; i <= S - 11; i++) {
+          const a = [1,0,1,1,1,0,1,0,0,0,0];
+          const b = [0,0,0,0,1,0,1,1,1,0,1];
+          let mA = true, mB = true;
+          for (let k = 0; k < 11; k++) {
+            const bit = getBit(i + k);
+            if (bit !== a[k]) mA = false;
+            if (bit !== b[k]) mB = false;
+          }
+          if (mA || mB) pen += 40;
+        }
+      };
+      for (let r = 0; r < S; r++) {
+        checkLine(c => mat[r][c]);
+        checkLine(c => mat[c][r]);
+      }
+      let dark = 0;
+      for (let r = 0; r < S; r++) for (let c = 0; c < S; c++) if (mat[r][c]) dark++;
+      const pct = (dark * 100) / (S * S);
+      pen += Math.floor(Math.abs(pct - 50) / 5) * 10;
+      return pen;
+    }
+
+    function renderToCanvas(canvas, text) {
+      const version = chooseVersion(text.length);
+      const codewords = buildCodewords(text, version);
+      const { size, matrix } = createMatrix(version, codewords);
+
+      const quiet = 4;
+      const totalMods = size + quiet * 2;
+      const scale = Math.max(4, Math.min(8, Math.floor(320 / totalMods)));
+      const px = totalMods * scale;
+
+      canvas.width = px;
+      canvas.height = px;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, px, px);
+      ctx.fillStyle = '#000000';
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+      return { version, size };
+    }
+
+    return { renderToCanvas };
+  })();
+
+  // =========================================================================
+  // 3. APPLICATION STATE & STORAGE
+  // =========================================================================
+  const VALID_BANDS = ['Training', 'Intermediate', 'Senior'];
+  const KEYS = {
+    ROSTER: 'ewb_roster_v2',
+    ATTENDANCE: 'ewb_attendance_v2',
+    SETTINGS: 'ewb_settings_v2'
+  };
+
+  const DEMO_ROSTER = [
+    // Training Band (0..7)
+    { id: 't1', num: 0, name: 'Oliver Chen', band: 'Training', instrument: 'Trumpet' },
+    { id: 't2', num: 1, name: 'Chloe Patel', band: 'Training', instrument: 'Flute' },
+    { id: 't3', num: 2, name: 'Liam Nguyen', band: 'Training', instrument: 'Clarinet' },
+    { id: 't4', num: 3, name: 'Amelia Kim', band: 'Training', instrument: 'Alto Saxophone' },
+    { id: 't5', num: 4, name: 'Noah Williams', band: 'Training', instrument: 'Trombone' },
+    { id: 't6', num: 5, name: 'Mia Robinson', band: 'Training', instrument: 'Percussion' },
+    { id: 't7', num: 6, name: 'Ethan Park', band: 'Training', instrument: 'Clarinet' },
+    { id: 't8', num: 7, name: 'Sophia Zhang', band: 'Training', instrument: 'Flute' },
+
+    // Intermediate Band (0..7)
+    { id: 'i1', num: 0, name: 'Lucas Taylor', band: 'Intermediate', instrument: 'Alto Saxophone' },
+    { id: 'i2', num: 1, name: 'Grace Liu', band: 'Intermediate', instrument: 'Flute' },
+    { id: 'i3', num: 2, name: 'Henry Singh', band: 'Intermediate', instrument: 'Trumpet' },
+    { id: 'i4', num: 3, name: 'Zoe Martin', band: 'Intermediate', instrument: 'French Horn' },
+    { id: 'i5', num: 4, name: 'Jack Thompson', band: 'Intermediate', instrument: 'Bass Guitar' },
+    { id: 'i6', num: 5, name: 'Hannah Wu', band: 'Intermediate', instrument: 'Clarinet' },
+    { id: 'i7', num: 6, name: 'Leo Fernandez', band: 'Intermediate', instrument: 'Percussion' },
+    { id: 'i8', num: 7, name: 'Ruby Edwards', band: 'Intermediate', instrument: 'Euphonium' },
+
+    // Senior Band (0..7)
+    { id: 's1', num: 0, name: 'Charlotte Huang', band: 'Senior', instrument: 'Oboe' },
+    { id: 's2', num: 1, name: 'Daniel Sharma', band: 'Senior', instrument: 'Tenor Saxophone' },
+    { id: 's3', num: 2, name: 'Isabella Moore', band: 'Senior', instrument: 'Flute' },
+    { id: 's4', num: 3, name: 'Samuel Lee', band: 'Senior', instrument: 'Trumpet' },
+    { id: 's5', num: 4, name: 'Ella Campbell', band: 'Senior', instrument: 'Clarinet' },
+    { id: 's6', num: 5, name: 'Thomas Wright', band: 'Senior', instrument: 'Trombone' },
+    { id: 's7', num: 6, name: 'Ava Joshi', band: 'Senior', instrument: 'Percussion' },
+    { id: 's8', num: 7, name: 'Matthew Tran', band: 'Senior', instrument: 'Tuba' }
+  ];
+
+  let roster = [];
+  let attendance = [];
+  let settings = { activeBand: 'Training', syncUrl: '' };
+  let currentView = 'kiosk'; // 'kiosk' | 'volunteer' | 'admin'
+  let adminUnlocked = false;
+  let recentCheckIn = null;
+  let recentBannerTimer = null;
+
+  function getLocalDateStr(d = new Date()) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function getSecondsSinceMidnight(d = new Date()) {
+    return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  }
+
+  function getLocalTimeStr(d = new Date()) {
+    return d.toLocaleTimeString('en-AU', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  }
+
+  function formatDisplayDate(d = new Date()) {
+    return d.toLocaleDateString('en-AU', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  }
+
+  function loadState() {
+    const savedRoster = localStorage.getItem(KEYS.ROSTER);
+    if (savedRoster) {
+      roster = JSON.parse(savedRoster);
+    } else {
+      roster = [...DEMO_ROSTER];
+      saveRoster();
+    }
+
+    const savedAttendance = localStorage.getItem(KEYS.ATTENDANCE);
+    attendance = savedAttendance ? JSON.parse(savedAttendance) : [];
+
+    const savedSettings = localStorage.getItem(KEYS.SETTINGS);
+    if (savedSettings) {
+      settings = { ...settings, ...JSON.parse(savedSettings) };
+    }
+    if (!VALID_BANDS.includes(settings.activeBand)) {
+      settings.activeBand = 'Training';
+    }
+  }
+
+  function saveRoster() { localStorage.setItem(KEYS.ROSTER, JSON.stringify(roster)); }
+  function saveAttendance() { localStorage.setItem(KEYS.ATTENDANCE, JSON.stringify(attendance)); }
+  function saveSettings() { localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings)); }
+
+  const searchInput = document.getElementById('searchInput');
+  const clearSearchBtn = document.getElementById('clearSearchBtn');
+  const typeaheadArea = document.getElementById('typeaheadArea');
+  const recentBanner = document.getElementById('recentBanner');
+  const qrPanel = document.getElementById('qrPanel');
+
+  const views = {
+    kiosk: document.getElementById('kioskView'),
+    volunteer: document.getElementById('volunteerView'),
+    admin: document.getElementById('adminView')
+  };
+
+  function renderTopControls() {
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === currentView);
+    });
+    document.querySelectorAll('#bandSwitcher .band-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.band === settings.activeBand);
+    });
+    Object.entries(views).forEach(([key, el]) => {
+      el.classList.toggle('hidden', key !== currentView);
+    });
+  }
+
+  // --- 1. STUDENT CHECK-IN ---
+  function renderRecentBanner() {
+    if (!recentCheckIn || recentCheckIn.band !== settings.activeBand) {
+      recentBanner.classList.add('hidden');
+      recentBanner.innerHTML = '';
+      return;
+    }
+    recentBanner.classList.remove('hidden');
+    recentBanner.innerHTML = `
+      <span>✓ Checked in: <strong>${escapeHtml(recentCheckIn.studentName)}</strong> (${escapeHtml(recentCheckIn.instrument)}) at ${escapeHtml(recentCheckIn.time)}</span>
+      <button class="undo-btn" onclick="undoCheckIn('${recentCheckIn.id}')">Undo</button>
+    `;
+  }
+
+  function renderKiosk() {
+    const band = settings.activeBand;
+    const today = getLocalDateStr();
+    const query = searchInput.value.trim().toLowerCase();
+
+    document.getElementById('kioskBandHeading').textContent = `${band} Band Check-In`;
+    clearSearchBtn.classList.toggle('visible', query.length > 0);
+    renderRecentBanner();
+
+    if (!query) {
+      typeaheadArea.innerHTML = `
+        <div class="idle-hint">
+          Start typing your name in the box above to see matching ${escapeHtml(band)} Band members.
+        </div>`;
+      return;
+    }
+
+    const tokens = query.split(/\s+/).filter(Boolean);
+    const matches = roster
+      .filter(s => s.band === band)
+      .filter(s => {
+        const lowerName = s.name.toLowerCase();
+        return tokens.every(tok => lowerName.includes(tok));
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    if (matches.length === 0) {
+      typeaheadArea.innerHTML = `
+        <div class="idle-hint">
+          No matching student found in <strong>${escapeHtml(band)} Band</strong> for "${escapeHtml(searchInput.value.trim())}".
+        </div>`;
+      return;
+    }
+
+    typeaheadArea.innerHTML = `
+      <div class="typeahead-results">
+        ${matches.map(student => {
+          const record = attendance.find(
+            r => r.date === today && r.band === band && r.studentId === student.id
+          );
+          return `
+            <div class="match-row ${record ? 'checked-in' : ''}">
+              <div>
+                <div class="student-name">${escapeHtml(student.name)}</div>
+                <div class="badges">
+                  <span class="badge badge-${student.band}">${student.band}</span>
+                  <span class="badge">🎵 ${escapeHtml(student.instrument)}</span>
+                </div>
+              </div>
+              ${record ? `
+                <div class="checked-state">
+                  <span>✓ Present at ${escapeHtml(record.time)}</span>
+                  <button class="undo-btn" onclick="undoCheckIn('${record.id}')">Undo</button>
+                </div>
+              ` : `
+                <button class="checkin-btn" onclick="markPresent('${student.id}')">
+                  Mark Present
+                </button>
+              `}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  window.markPresent = function(studentId) {
+    const band = settings.activeBand;
+    const student = roster.find(s => s.id === studentId && s.band === band);
+    if (!student) return;
+
+    const now = new Date();
+    const today = getLocalDateStr(now);
+
+    if (attendance.some(r => r.date === today && r.band === band && r.studentId === studentId)) {
+      return;
+    }
+
+    const record = {
+      id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      band: student.band,
+      date: today,
+      time: getLocalTimeStr(now),
+      secOfDay: getSecondsSinceMidnight(now),
+      studentId: student.id,
+      studentNum: student.num,
+      studentName: student.name,
+      instrument: student.instrument,
+      synced: false
+    };
+
+    attendance.unshift(record);
+    saveAttendance();
+
+    recentCheckIn = record;
+    clearTimeout(recentBannerTimer);
+    recentBannerTimer = setTimeout(() => {
+      recentCheckIn = null;
+      renderRecentBanner();
+    }, 6000);
+
+    searchInput.value = '';
+    searchInput.focus();
+    renderKiosk();
+    showToast(`✓ ${student.name} marked present`);
+  };
+
+  window.undoCheckIn = function(recordId) {
+    attendance = attendance.filter(r => r.id !== recordId);
+    if (recentCheckIn && recentCheckIn.id === recordId) {
+      recentCheckIn = null;
+      clearTimeout(recentBannerTimer);
+    }
+    saveAttendance();
+    renderKiosk();
+    showToast('Check-in removed');
+  };
+
+  // --- 2. PARENT VOLUNTEER VIEW (No PIN; Today's Roll + QR Code Only) ---
+  function renderVolunteer() {
+    const band = settings.activeBand;
+    const today = getLocalDateStr();
+    const bandStudents = roster
+      .filter(s => s.band === band)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const todayRecords = attendance.filter(r => r.date === today && r.band === band);
+
+    let presentCount = 0;
+    const rowsHtml = bandStudents.map(student => {
+      const rec = todayRecords.find(r => r.studentId === student.id);
+      if (rec) presentCount++;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(student.name)}</strong></td>
+          <td>${escapeHtml(student.instrument)}</td>
+          <td>
+            ${rec
+              ? `<span class="pill pill-present">Present (${escapeHtml(rec.time)})</span>`
+              : `<span class="pill pill-absent">Absent</span>`
+            }
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const absentCount = bandStudents.length - presentCount;
+    document.getElementById('volunteerTitle').textContent = `${band} Band — Today's Attendance`;
+    document.getElementById('volunteerSummary').textContent =
+      `Present: ${presentCount} • Absent: ${absentCount} • Total: ${bandStudents.length}`;
+
+    const tbody = document.getElementById('volunteerTableBody');
+    tbody.innerHTML = bandStudents.length > 0
+      ? rowsHtml
+      : `<tr><td colspan="3" style="text-align:center; color:var(--muted);">No students in ${escapeHtml(band)} Band roster.</td></tr>`;
+  }
+
+  function generateTodaysQR() {
+    const band = settings.activeBand;
+    const today = getLocalDateStr();
+    const bandRoster = roster.filter(s => s.band === band);
+    const todayRecords = attendance.filter(r => r.date === today && r.band === band);
+
+    const { byteLength, base45 } = packAttendanceToBase45(band, today, todayRecords, bandRoster);
+    const canvas = document.getElementById('qrCanvas');
+    const { version } = QR.renderToCanvas(canvas, base45);
+
+    document.getElementById('qrTitle').textContent = `${band} Band — ${today}`;
+    document.getElementById('qrMeta').textContent =
+      `${todayRecords.length} present student${todayRecords.length === 1 ? '' : 's'} • ${byteLength} binary bytes → ${base45.length} Base45 chars (QR Version ${version}, EC-M)`;
+    document.getElementById('qrPayloadText').textContent = base45;
+    qrPanel.classList.remove('hidden');
+  }
+
+  // --- 3. ADMIN VIEW ---
+  function renderAdmin() {
+    const band = settings.activeBand;
+    document.getElementById('syncUrlInput').value = settings.syncUrl || '';
+    document.getElementById('adminRosterTitle').textContent = `Manage & Sync Roster — ${band} Band`;
+    document.getElementById('adminRecordsTitle').textContent = `Full Cached Attendance Records — ${band} Band`;
+
+    const bandRoster = roster
+      .filter(s => s.band === band)
+      .sort((a, b) => a.num - b.num);
+    const rosterBody = document.getElementById('adminRosterTableBody');
+
+    rosterBody.innerHTML = bandRoster.length > 0
+      ? bandRoster.map(s => `
+          <tr>
+            <td><code>#${s.num}</code></td>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td>${escapeHtml(s.instrument)}</td>
+            <td><button class="btn-danger" onclick="removeStudent('${s.id}')">Remove</button></td>
+          </tr>
+        `).join('')
+      : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No students in ${escapeHtml(band)} Band.</td></tr>`;
+
+    const bandRecords = attendance.filter(r => r.band === band);
+    const pendingCount = bandRecords.filter(r => !r.synced).length;
+    document.getElementById('adminRecordsCount').textContent =
+      `${bandRecords.length} cached record${bandRecords.length === 1 ? '' : 's'} (${pendingCount} pending server sync)`;
+
+    const syncDataBtn = document.getElementById('syncAttendanceBtn');
+    syncDataBtn.textContent = pendingCount > 0
+      ? `Sync Cached Data to Server (${pendingCount})`
+      : `Sync Cached Data to Server`;
+
+    const recordsBody = document.getElementById('adminRecordsTableBody');
+    recordsBody.innerHTML = bandRecords.length > 0
+      ? bandRecords.map(r => `
+          <tr>
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.time)}</td>
+            <td><span class="badge badge-${r.band}">${r.band}</span></td>
+            <td><code>#${r.studentNum ?? '?'}</code></td>
+            <td><strong>${escapeHtml(r.studentName)}</strong></td>
+            <td>${escapeHtml(r.instrument)}</td>
+            <td>
+              <span class="pill ${r.synced ? 'pill-synced' : 'pill-pending'}">
+                ${r.synced ? 'Synced' : 'Pending'}
+              </span>
+            </td>
+          </tr>
+        `).join('')
+      : `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No cached attendance records for ${escapeHtml(band)} Band.</td></tr>`;
+  }
+
+  async function syncRosterFromServer() {
+    const band = settings.activeBand;
+    // TODO: Connect to production server / Google Apps Script endpoint when ready
+    if (settings.syncUrl) {
+      try {
+        const url = `${settings.syncUrl}${settings.syncUrl.includes('?') ? '&' : '?'}action=getRoster&band=${encodeURIComponent(band)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (Array.isArray(data.students)) {
+          roster = [
+            ...roster.filter(s => s.band !== band),
+            ...data.students.slice(0, 127).map((s, idx) => ({
+              id: s.id || `${band}_${Date.now()}_${idx}`,
+              num: typeof s.num === 'number' ? s.num : idx,
+              name: s.name,
+              band,
+              instrument: s.instrument
+            }))
+          ];
+          saveRoster();
+          renderAll();
+          showToast(`✓ Synced ${Math.min(127, data.students.length)} ${band} Band students!`);
+          return;
+        }
+      } catch (err) {
+        showToast('Roster sync failed: ' + err.message);
+        return;
+      }
+    }
+    saveRoster();
+    showToast(`✓ ${band} Band roster synced (prototype simulation).`);
+  }
+
+  async function syncCachedDataToServer() {
+    const band = settings.activeBand;
+    const pending = attendance.filter(r => r.band === band && !r.synced);
+
+    if (pending.length === 0) {
+      showToast(`All cached ${band} Band attendance records are already synced.`);
+      return;
+    }
+
+    // TODO: Connect to production server / Google Apps Script endpoint when ready
+    if (settings.syncUrl) {
+      try {
+        const res = await fetch(settings.syncUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'syncAttendance',
+            band,
+            records: pending
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      } catch (err) {
+        showToast('Attendance sync failed: ' + err.message);
+        return;
+      }
+    }
+
+    const syncedIds = new Set(pending.map(r => r.id));
+    attendance = attendance.map(r => syncedIds.has(r.id) ? { ...r, synced: true } : r);
+    saveAttendance();
+    renderAll();
+    showToast(`✓ Synced ${pending.length} ${band} Band record${pending.length === 1 ? '' : 's'} to server!`);
+  }
+
+  window.removeStudent = function(studentId) {
+    const s = roster.find(x => x.id === studentId && x.band === settings.activeBand);
+    if (!s) return;
+    if (!confirm(`Remove ${s.name} (${s.instrument}) from ${s.band} Band?`)) return;
+    roster = roster.filter(x => x.id !== studentId);
+    saveRoster();
+    renderAll();
+    showToast(`Removed ${s.name}`);
+  };
+
+  function getNextStudentNum(band) {
+    const used = new Set(roster.filter(s => s.band === band).map(s => s.num));
+    for (let i = 0; i < 127; i++) {
+      if (!used.has(i)) return i;
+    }
+    return -1;
+  }
+
+  // --- MASTER RENDER ---
+  function renderAll() {
+    renderTopControls();
+    if (currentView === 'kiosk') renderKiosk();
+    else if (currentView === 'volunteer') renderVolunteer();
+    else if (currentView === 'admin') renderAdmin();
+  }
+
+  // --- HELPERS ---
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[m]);
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  // --- EVENT LISTENERS ---
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.view;
+      if (target === currentView) return;
+
+      // Password control only for Admin
+      if (target === 'admin' && !adminUnlocked) {
+        const pin = prompt('Enter Admin PIN (Prototype default: 1234):');
+        if (pin !== '1234') {
+          if (pin !== null) showToast('Incorrect PIN');
+          return;
+        }
+        adminUnlocked = true;
+      }
+
+      qrPanel.classList.add('hidden');
+      currentView = target;
+      renderAll();
+    });
+  });
+
+  document.getElementById('bandSwitcher').addEventListener('click', e => {
+    const btn = e.target.closest('.band-pill');
+    if (!btn) return;
+    settings.activeBand = btn.dataset.band;
+    saveSettings();
+    searchInput.value = '';
+    recentCheckIn = null;
+    clearTimeout(recentBannerTimer);
+    qrPanel.classList.add('hidden');
+    renderAll();
+  });
+
+  searchInput.addEventListener('input', () => {
+    if (searchInput.value.trim().length > 0 && recentCheckIn) {
+      recentCheckIn = null;
+      clearTimeout(recentBannerTimer);
+    }
+    renderKiosk();
+  });
+
+  clearSearchBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    searchInput.focus();
+    renderKiosk();
+  });
+
+  document.getElementById('generateQrBtn').addEventListener('click', generateTodaysQR);
+  document.getElementById('syncRosterBtn').addEventListener('click', syncRosterFromServer);
+  document.getElementById('syncAttendanceBtn').addEventListener('click', syncCachedDataToServer);
+
+  document.getElementById('saveSyncUrlBtn').addEventListener('click', () => {
+    settings.syncUrl = document.getElementById('syncUrlInput').value.trim();
+    saveSettings();
+    showToast('API URL saved!');
+  });
+
+  document.getElementById('addStudentForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('newStudentName').value.trim();
+    const instrument = document.getElementById('newStudentInstrument').value.trim();
+    const band = settings.activeBand;
+    if (!name || !instrument) return;
+
+    const num = getNextStudentNum(band);
+    if (num < 0) {
+      showToast('Band roster limit reached (max 127 students).');
+      return;
+    }
+
+    roster.push({
+      id: 'stu_' + Date.now(),
+      num,
+      name,
+      band,
+      instrument
+    });
+    saveRoster();
+    e.target.reset();
+    renderAll();
+    showToast(`Added ${name} (#${num}) to ${band} Band`);
+  });
+
+  document.getElementById('resetDemoBtn').addEventListener('click', () => {
+    if (!confirm('Reset demo roster and clear all cached attendance records?')) return;
+    roster = [...DEMO_ROSTER];
+    attendance = [];
+    recentCheckIn = null;
+    saveRoster();
+    saveAttendance();
+    renderAll();
+    showToast('Demo data reset');
+  });
+
+  // --- INIT ---
+  loadState();
+  document.getElementById('headerDateLabel').textContent = formatDisplayDate();
+  renderAll();
+</script>
+</body>
+</html>
