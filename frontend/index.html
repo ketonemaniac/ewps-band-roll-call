@@ -1059,9 +1059,13 @@
   })();
 
   // =========================================================================
-  // 3. APPLICATION STATE & STORAGE
+  // 3. APPLICATION STATE, STORAGE & RETENTION POLICY
   // =========================================================================
   const VALID_BANDS = ['Training', 'Intermediate', 'Senior'];
+  const SYNCED_TTL_DAYS = 14;
+  const UNSYNCED_MAX_DAYS = 90; // ~1 school term safety cap
+  const ADMIN_MAX_RENDERED_ROWS = 200;
+
   const KEYS = {
     ROSTER: 'ewb_roster_v2',
     ATTENDANCE: 'ewb_attendance_v2',
@@ -1115,6 +1119,13 @@
     return `${yyyy}-${mm}-${dd}`;
   }
 
+  function daysOld(dateStr, todayStr) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return 0;
+    const [y1, m1, d1] = dateStr.split('-').map(Number);
+    const [y2, m2, d2] = todayStr.split('-').map(Number);
+    return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+  }
+
   function getSecondsSinceMidnight(d = new Date()) {
     return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
   }
@@ -1137,6 +1148,23 @@
     });
   }
 
+  function pruneAttendance(persist = true) {
+    const today = getLocalDateStr();
+    const before = attendance.length;
+
+    attendance = attendance.filter(rec => {
+      const age = daysOld(rec.date, today);
+      if (rec.synced) {
+        return age <= SYNCED_TTL_DAYS;
+      }
+      return age <= UNSYNCED_MAX_DAYS;
+    });
+
+    if (persist && attendance.length !== before) {
+      saveAttendance();
+    }
+  }
+
   function loadState() {
     const savedRoster = localStorage.getItem(KEYS.ROSTER);
     if (savedRoster) {
@@ -1148,6 +1176,7 @@
 
     const savedAttendance = localStorage.getItem(KEYS.ATTENDANCE);
     attendance = savedAttendance ? JSON.parse(savedAttendance) : [];
+    pruneAttendance(true);
 
     const savedSettings = localStorage.getItem(KEYS.SETTINGS);
     if (savedSettings) {
@@ -1158,9 +1187,36 @@
     }
   }
 
-  function saveRoster() { localStorage.setItem(KEYS.ROSTER, JSON.stringify(roster)); }
-  function saveAttendance() { localStorage.setItem(KEYS.ATTENDANCE, JSON.stringify(attendance)); }
-  function saveSettings() { localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings)); }
+  function saveRoster() {
+    localStorage.setItem(KEYS.ROSTER, JSON.stringify(roster));
+  }
+
+  function saveAttendance() {
+    try {
+      localStorage.setItem(KEYS.ATTENDANCE, JSON.stringify(attendance));
+    } catch (err) {
+      if (err && err.name === 'QuotaExceededError') {
+        // Emergency purge: drop synced records first, then oldest records if still full
+        attendance = attendance.filter(r => !r.synced);
+        try {
+          localStorage.setItem(KEYS.ATTENDANCE, JSON.stringify(attendance));
+        } catch (retryErr) {
+          if (retryErr && retryErr.name === 'QuotaExceededError' && attendance.length > 1) {
+            attendance = attendance.slice(0, Math.floor(attendance.length / 2));
+            localStorage.setItem(KEYS.ATTENDANCE, JSON.stringify(attendance));
+          } else {
+            throw retryErr;
+          }
+        }
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  function saveSettings() {
+    localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+  }
 
   const searchInput = document.getElementById('searchInput');
   const clearSearchBtn = document.getElementById('clearSearchBtn');
@@ -1399,8 +1455,12 @@
 
     const bandRecords = attendance.filter(r => r.band === band);
     const pendingCount = bandRecords.filter(r => !r.synced).length;
+    const visibleRecords = bandRecords.slice(0, ADMIN_MAX_RENDERED_ROWS);
+
     document.getElementById('adminRecordsCount').textContent =
-      `${bandRecords.length} cached record${bandRecords.length === 1 ? '' : 's'} (${pendingCount} pending server sync)`;
+      bandRecords.length > ADMIN_MAX_RENDERED_ROWS
+        ? `Showing latest ${visibleRecords.length} of ${bandRecords.length} cached records (${pendingCount} pending server sync)`
+        : `${bandRecords.length} cached record${bandRecords.length === 1 ? '' : 's'} (${pendingCount} pending server sync)`;
 
     const syncDataBtn = document.getElementById('syncAttendanceBtn');
     syncDataBtn.textContent = pendingCount > 0
@@ -1408,8 +1468,8 @@
       : `Sync Cached Data to Server`;
 
     const recordsBody = document.getElementById('adminRecordsTableBody');
-    recordsBody.innerHTML = bandRecords.length > 0
-      ? bandRecords.map(r => `
+    recordsBody.innerHTML = visibleRecords.length > 0
+      ? visibleRecords.map(r => `
           <tr>
             <td>${escapeHtml(r.date)}</td>
             <td>${escapeHtml(r.time)}</td>
@@ -1475,7 +1535,7 @@
       try {
         const res = await fetch(settings.syncUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({
             action: 'syncAttendance',
             band,
@@ -1491,6 +1551,7 @@
 
     const syncedIds = new Set(pending.map(r => r.id));
     attendance = attendance.map(r => syncedIds.has(r.id) ? { ...r, synced: true } : r);
+    pruneAttendance(false);
     saveAttendance();
     renderAll();
     showToast(`✓ Synced ${pending.length} ${band} Band record${pending.length === 1 ? '' : 's'} to server!`);

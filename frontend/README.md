@@ -19,7 +19,7 @@ Everything in the app is scoped to a single top-level **Current Rehearsal Band**
 
 ### 3. Admin View *(Prototype PIN: `1234`)*
 * **Manage & Sync Roster:** Pulls the static band roster from the server API (or manages members locally for prototyping; max `127` students per band, indexed `#0`–`#126`).
-* **Full Cached Attendance Records:** Displays all locally cached records across dates for the selected band, along with sync status (`Pending` / `Synced`).
+* **Cached Attendance Records:** Displays up to the latest `200` locally cached records (`ADMIN_MAX_RENDERED_ROWS`) for the selected band along with sync status (`Pending` / `Synced`), while showing the total cached count in the subtitle.
 * **Sync Cached Data to Server:** Manually pushes pending records for the selected band to the backend API.
 
 ---
@@ -31,6 +31,10 @@ Everything in the app is scoped to a single top-level **Current Rehearsal Band**
 | `ewb_roster_v2` | Cached student roster (`id`, `num` `0–126`, `name`, `band`, `instrument`) |
 | `ewb_attendance_v2` | Cached attendance logs across dates (`synced` flag tracks server upload) |
 | `ewb_settings_v2` | Selected `activeBand` and configured `syncUrl` |
+
+### Retention Policy & Quota Protection
+* **Retention Policy (`pruneAttendance`):** Runs on startup (`loadState`) and immediately after `syncCachedDataToServer()`. Removes synced records older than `14` days (`SYNCED_TTL_DAYS`) and unsynced records older than `90` days (`UNSYNCED_MAX_DAYS`).
+* **Quota Protection (`saveAttendance`):** Catches `QuotaExceededError`, purges synced records first (and drops the oldest half of remaining records if still needed), and retries so student check-in never fails.
 
 > **Deployment Note:** When hosted on HTTPS (e.g., GitHub Pages), add a Service Worker (`sw.js`) if you need the tablet to reload the `index.html` shell after a full browser restart while offline.
 
