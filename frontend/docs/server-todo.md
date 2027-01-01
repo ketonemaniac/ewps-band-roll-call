@@ -1,6 +1,8 @@
 # Epping West Band — Server API Contract
 
-This document defines the HTTP API contract and QR payload decoding specification required by the **Epping West Band Roll Call** client (`index.html`).
+This document defines the HTTP API contract required by the **Epping West Band Roll Call** kiosk client (`frontend/index.html`).
+
+> **Note:** The QR ingestion endpoint (`ingestQrAttendance`) and Base45 binary decoding specification have moved to [`scanner/README.md`](../../scanner/README.md).
 
 All client requests target a single configurable base URL (`syncUrl`) set in the **Admin** view.
 
@@ -10,9 +12,9 @@ All client requests target a single configurable base URL (`syncUrl`) set in the
 
 | Action | Method | Caller | Purpose |
 | :--- | :--- | :--- | :--- |
-| `getRoster` | `GET` | Admin View | Fetch the static student roster for a single band |
-| `syncAttendance` | `POST` | Admin View | Upload locally cached attendance records |
-| `ingestQrAttendance` | `POST` | Scanner App *(recommended)* | Decode and save a Parent Volunteer's Base45 QR payload |
+| `getRoster` | `GET` | Admin View (`frontend`) | Fetch the static student roster for a single band |
+| `syncAttendance` | `POST` | Admin View (`frontend`) | Upload locally cached attendance records |
+| `ingestQrAttendance` | `POST` | QR Scanner (`scanner`) | Decode and save a Parent Volunteer's Base45 QR payload — see [`scanner/README.md`](../../scanner/README.md) |
 
 ---
 
@@ -72,7 +74,7 @@ Called when Admin → Sync Cached Data to Server is clicked. Sends all unsynced 
 ### Request
 ```http
 POST {syncUrl}
-Content-Type: application/json
+Content-Type: text/plain
 ```
 
 ```JSON
@@ -126,144 +128,14 @@ Idempotency: Deduplicate incoming records by id or (band, date, studentId) so re
 Error Handling: Return 4xx/5xx on failure so the client keeps synced: false and preserves the records locally for retry.
 
 
-## 3. Ingest Scanned QR Attendance (ingestQrAttendance)
+## 3. QR Ingestion (`ingestQrAttendance`)
 
-Recommended endpoint for the coordinator/scanner app that scans the Parent Volunteer QR code and forwards the raw string to the server.
+QR scanning, Base45 binary decoding, and the `ingestQrAttendance` endpoint contract are documented in [`scanner/README.md`](../../scanner/README.md).
 
-## Request
-```Http
-POST {syncUrl}
-Content-Type: application/json
-```
+## 4. CORS & Hosting Notes
+If `index.html` is hosted on a different origin than `{syncUrl}` (for example, GitHub Pages calling a separate API server), the server must respond with appropriate CORS headers:
+- `Access-Control-Allow-Origin: https://<your-pages-origin>` (or `*` if appropriate)
+- `Access-Control-Allow-Methods: GET, POST, OPTIONS`
+- `Access-Control-Allow-Headers: Content-Type`
 
-```JSON
-{
-  "action": "ingestQrAttendance",
-  "payload": "41G50..."
-}
-```
-
-### Response (200 OK, application/json)
-
-```JSON
-{
-  "ok": true,
-  "band": "Training",
-  "date": "2026-12-30",
-  "presentCount": 18,
-  "absentCount": 6
-}
-```
-
-### Server Processing Flow
-1. Decode payload from Base45 into raw bytes.
-2. Unpack the 3-byte header (version, band, date) and each 3-byte student record (studentNum, secOfDay).
-3. Look up the master roster for band:
-  - Match each decoded studentNum to resolve studentId, studentName, and instrument, saving check-in time secOfDay as Present.
-  - Mark every active student in that band whose num is not in the decoded list as Absent for date.
-4. Upsert by (band, date, studentId) so scanning the same QR twice is idempotent.
-
-## 4. QR Payload Binary & Base45 Specification
-
-### Encoding Pipeline
-Header (3 bytes) + N × Present Student Record (3 bytes) → Base45 (RFC 9285) → QR Alphanumeric Mode (Error Correction M)
-Base45 Alphabet (0–44): 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:
-
-### Binary Layout
-
-#### Header (`bytes[0..2]` — 24 bits)
-
-| Bits | Size | Field | Encoding |
-| :--- | :--- | :--- | :--- |
-| 23..20 | 4 bits | `version` | `1` |
-| 19..18 | 2 bits | `bandCode` | `0` = Training, `1` = Intermediate, `2` = Senior |
-| 17..4 | 14 bits | `dayOffset` | Integer days since `2025-01-01` (UTC calendar date) |
-| 3..0 | 4 bits | `reserved` | `0` |
-
-#### Present Student Record (`bytes[3 + 3i .. 5 + 3i]` — 24 bits each)
-
-| Bits | Size | Field | Encoding |
-| :--- | :--- | :--- | :--- |
-| 23..17 | 7 bits | `studentNum` | 0..126 |
-| 16..0 | 17 bits | `secOfDay` | Seconds since `00:00:00` (0..86399) |
-
-Reference Decoder (JavaScript)
-```Js
-const BASE45_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
-const BANDS = ['Training', 'Intermediate', 'Senior'];
-
-function decodeBase45(str) {
-  if (str.length % 3 === 1) throw new Error('Invalid Base45 length');
-  const bytes = [];
-
-  for (let i = 0; i < str.length; i += 3) {
-    if (i + 2 < str.length) {
-      const c = BASE45_ALPHABET.indexOf(str[i]);
-      const b = BASE45_ALPHABET.indexOf(str[i + 1]);
-      const a = BASE45_ALPHABET.indexOf(str[i + 2]);
-      if (c < 0 || b < 0 || a < 0) throw new Error('Invalid Base45 character');
-      const val = c + 45 * b + 2025 * a;
-      if (val > 0xFFFF) throw new Error('Base45 overflow');
-      bytes.push(val >> 8, val & 0xFF);
-    } else {
-      const b = BASE45_ALPHABET.indexOf(str[i]);
-      const a = BASE45_ALPHABET.indexOf(str[i + 1]);
-      if (b < 0 || a < 0) throw new Error('Invalid Base45 character');
-      const val = b + 45 * a;
-      if (val > 0xFF) throw new Error('Base45 byte overflow');
-      bytes.push(val);
-    }
-  }
-  return Uint8Array.from(bytes);
-}
-
-function decodeAttendanceQR(base45Str) {
-  const bytes = decodeBase45(base45Str);
-  if (bytes.length < 3 || (bytes.length - 3) % 3 !== 0) {
-    throw new Error('Invalid attendance payload length');
-  }
-
-  const version = (bytes[0] >> 4) & 0x0F;
-  if (version !== 1) throw new Error(`Unsupported payload version: ${version}`);
-
-  const bandCode = (bytes[0] >> 2) & 0x03;
-  const band = BANDS[bandCode];
-  if (!band) throw new Error(`Invalid band code: ${bandCode}`);
-
-  const dayOffset =
-    ((bytes[0] & 0x03) << 12) |
-    (bytes[1] << 4) |
-    ((bytes[2] >> 4) & 0x0F);
-
-  const dateObj = new Date(Date.UTC(2025, 0, 1) + dayOffset * 86400000);
-  const date = dateObj.toISOString().slice(0, 10);
-
-  const present = [];
-  for (let offset = 3; offset < bytes.length; offset += 3) {
-    const studentNum = (bytes[offset] >> 1) & 0x7F;
-    const secOfDay =
-      ((bytes[offset] & 0x01) << 16) |
-      (bytes[offset + 1] << 8) |
-      bytes[offset + 2];
-
-    const hh = String(Math.floor(secOfDay / 3600)).padStart(2, '0');
-    const mm = String(Math.floor((secOfDay % 3600) / 60)).padStart(2, '0');
-    const ss = String(secOfDay % 60).padStart(2, '0');
-
-    present.push({
-      studentNum,
-      secOfDay,
-      time24: `${hh}:${mm}:${ss}`
-    });
-  }
-
-  return { version, band, date, present };
-}
-```
-
-## 5. CORS & Hosting Notes
-If index.html is hosted on a different origin than {syncUrl} (for example, GitHub Pages calling a separate API server), the server must respond with appropriate CORS headers:
-- Access-Control-Allow-Origin: https://<your-pages-origin> (or * if appropriate)
-- Access-Control-Allow-Methods: GET, POST, OPTIONS
-- Access-Control-Allow-Headers: Content-Type
-*Google Apps Script note* : index.html sends Content-Type: application/json on POST, which triggers a browser OPTIONS preflight request that Google Apps Script Web Apps do not natively handle. If deploying the backend on Google Apps Script, either place a lightweight proxy (e.g., Cloudflare Worker) in front of it or change the client POST header to Content-Type: text/plain.
+*Google Apps Script note:* `frontend/index.html` (and `scanner/scanner.html`) send `Content-Type: text/plain` on `POST` so browsers treat the request as a simple request and skip the `OPTIONS` preflight that Google Apps Script Web Apps do not natively handle.

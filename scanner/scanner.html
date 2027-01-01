@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epping West Band — QR Attendance Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      font-size: 24px;
+      background: rgba(255,255,255,0.12);
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    main {
+      max-width: 620px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0 0 14px;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: transform 0.06s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .nav-btn {
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .nav-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .hidden { display: none !important; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      font-size: 0.96rem;
+      width: 100%;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+
+    .controls-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    #reader {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      min-height: 260px;
+      display: grid;
+      place-items: center;
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+
+    .status-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-top: 12px;
+      display: none;
+    }
+    .status-box.show { display: block; }
+    .status-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .status-success { background: var(--success-bg); color: var(--success); border: 1px solid #86efac; }
+    .status-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+    .status-error { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    input:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .summary-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .summary-item .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .summary-item .value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    details {
+      margin-top: 8px;
+      font-size: 0.86rem;
+    }
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">📷</div>
+      <div>
+        <h1>Epping West Band</h1>
+        <p>Parent Volunteer QR Scanner</p>
+      </div>
+    </div>
+    <div class="nav-controls">
+      <button class="nav-btn active" data-view="scanner">Scanner</button>
+      <button class="nav-btn" data-view="admin">Admin</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. DAILY SCANNER VIEW -->
+    <section id="scannerView" class="card">
+      <h2>Scan Attendance QR Code</h2>
+      <p class="muted">Point your camera at the Parent Volunteer QR code on the rehearsal tablet. Camera permission will be requested.</p>
+
+      <div class="controls-row">
+        <button id="startScanBtn" class="btn-primary" type="button">Start Camera &amp; Scan QR</button>
+        <button id="stopScanBtn" class="btn-secondary" type="button" style="display:none; width:100%;">Stop Camera</button>
+      </div>
+
+      <div id="reader">Camera preview will appear here</div>
+
+      <div id="scanStatus" class="status-box"></div>
+
+      <div id="decodedPreview" style="display:none;">
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="label">Band</div>
+            <div class="value" id="previewBand">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">Date</div>
+            <div class="value" id="previewDate">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">Present</div>
+            <div class="value" id="previewCount">—</div>
+          </div>
+        </div>
+        <div class="controls-row" style="margin-bottom: 0;">
+          <button id="retryUploadBtn" class="btn-primary" type="button" style="display:none;">Retry Upload</button>
+          <button id="scanAgainBtn" class="btn-secondary" type="button" style="width:100%;">Scan Another QR Code</button>
+        </div>
+      </div>
+
+      <details>
+        <summary>Manual Payload Fallback (for testing)</summary>
+        <div class="field-group" style="margin-top:10px;">
+          <label for="manualPayload">Paste Base45 QR String</label>
+          <input id="manualPayload" type="text" placeholder="Paste Base45 string here..." />
+        </div>
+        <button id="submitManualBtn" class="btn-secondary" type="button">Decode &amp; Upload</button>
+      </details>
+    </section>
+
+    <!-- 2. ADMIN VIEW (PIN-protected) -->
+    <section id="adminView" class="card hidden">
+      <h2>Admin — Upload Endpoint</h2>
+      <p class="muted">Configure the Google Apps Script Web App or backend API URL that receives scanned attendance.</p>
+      <div class="field-group">
+        <label for="endpointUrl">Upload Roster / Attendance Endpoint URL</label>
+        <input id="endpointUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="controls-row" style="margin-bottom: 0;">
+        <button id="saveEndpointBtn" class="btn-secondary" type="button">Save Endpoint</button>
+        <button id="resetEndpointBtn" class="btn-secondary" type="button">Reset to Default</button>
+      </div>
+      <div id="endpointStatus" class="status-box"></div>
+    </section>
+  </main>
+
+  <script>
+    const ENDPOINT_STORAGE_KEY = 'ewb_scanner_endpoint_v1';
+    const DEFAULT_ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbx0kt2YcaHxuVObWr_cUJBUMF6iAQiod0h7mVNVpQaTGBGu_HNclqMdMM7uBp2te54/exec';
+    const ADMIN_PIN = '1234';
+    const BASE45_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    const BANDS = ['Training', 'Intermediate', 'Senior'];
+
+    const scannerView = document.getElementById('scannerView');
+    const adminView = document.getElementById('adminView');
+    const endpointInput = document.getElementById('endpointUrl');
+    const saveEndpointBtn = document.getElementById('saveEndpointBtn');
+    const resetEndpointBtn = document.getElementById('resetEndpointBtn');
+    const endpointStatus = document.getElementById('endpointStatus');
+    const startScanBtn = document.getElementById('startScanBtn');
+    const stopScanBtn = document.getElementById('stopScanBtn');
+    const scanStatus = document.getElementById('scanStatus');
+    const decodedPreview = document.getElementById('decodedPreview');
+    const previewBand = document.getElementById('previewBand');
+    const previewDate = document.getElementById('previewDate');
+    const previewCount = document.getElementById('previewCount');
+    const retryUploadBtn = document.getElementById('retryUploadBtn');
+    const scanAgainBtn = document.getElementById('scanAgainBtn');
+    const manualPayloadInput = document.getElementById('manualPayload');
+    const submitManualBtn = document.getElementById('submitManualBtn');
+
+    let html5QrCode = null;
+    let isScanning = false;
+    let lastScannedPayload = '';
+    let currentView = 'scanner';
+    let adminUnlocked = false;
+
+    function switchView(view) {
+      if (view === 'admin' && !adminUnlocked) {
+        const entered = window.prompt('Enter Admin PIN (prototype PIN: 1234):');
+        if (entered !== ADMIN_PIN) {
+          if (entered !== null) alert('Incorrect PIN.');
+          return;
+        }
+        adminUnlocked = true;
+      }
+      if (view === 'admin' && isScanning) {
+        stopScanner();
+      }
+      currentView = view;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === currentView);
+      });
+      scannerView.classList.toggle('hidden', currentView !== 'scanner');
+      adminView.classList.toggle('hidden', currentView !== 'admin');
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    function showStatus(el, type, message) {
+      el.className = `status-box show status-${type}`;
+      el.textContent = message;
+    }
+
+    function hideStatus(el) {
+      el.className = 'status-box';
+      el.textContent = '';
+    }
+
+    function getEndpointUrl() {
+      return endpointInput.value.trim() || localStorage.getItem(ENDPOINT_STORAGE_KEY) || DEFAULT_ENDPOINT_URL;
+    }
+
+    function loadEndpoint() {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get('endpoint');
+      if (fromQuery) {
+        endpointInput.value = fromQuery.trim();
+        localStorage.setItem(ENDPOINT_STORAGE_KEY, fromQuery.trim());
+        return;
+      }
+      const saved = localStorage.getItem(ENDPOINT_STORAGE_KEY);
+      endpointInput.value = saved || DEFAULT_ENDPOINT_URL;
+    }
+
+    saveEndpointBtn.addEventListener('click', () => {
+      const val = endpointInput.value.trim();
+      if (!val) {
+        localStorage.removeItem(ENDPOINT_STORAGE_KEY);
+        endpointInput.value = DEFAULT_ENDPOINT_URL;
+        showStatus(endpointStatus, 'warning', 'Cleared custom override; reverted to default endpoint URL.');
+        return;
+      }
+      try {
+        new URL(val);
+      } catch {
+        showStatus(endpointStatus, 'error', 'Please enter a valid URL (starting with https://).');
+        return;
+      }
+      localStorage.setItem(ENDPOINT_STORAGE_KEY, val);
+      showStatus(endpointStatus, 'success', 'Custom endpoint URL saved locally.');
+    });
+
+    resetEndpointBtn.addEventListener('click', () => {
+      localStorage.removeItem(ENDPOINT_STORAGE_KEY);
+      endpointInput.value = DEFAULT_ENDPOINT_URL;
+      showStatus(endpointStatus, 'info', 'Reset to default endpoint URL.');
+    });
+
+    function decodeBase45(str) {
+      if (str.length % 3 === 1) throw new Error('Invalid Base45 length');
+      const bytes = [];
+
+      for (let i = 0; i < str.length; i += 3) {
+        if (i + 2 < str.length) {
+          const c = BASE45_ALPHABET.indexOf(str[i]);
+          const b = BASE45_ALPHABET.indexOf(str[i + 1]);
+          const a = BASE45_ALPHABET.indexOf(str[i + 2]);
+          if (c < 0 || b < 0 || a < 0) throw new Error('Invalid Base45 character');
+          const val = c + 45 * b + 2025 * a;
+          if (val > 0xFFFF) throw new Error('Base45 overflow');
+          bytes.push(val >> 8, val & 0xFF);
+        } else {
+          const b = BASE45_ALPHABET.indexOf(str[i]);
+          const a = BASE45_ALPHABET.indexOf(str[i + 1]);
+          if (b < 0 || a < 0) throw new Error('Invalid Base45 character');
+          const val = b + 45 * a;
+          if (val > 0xFF) throw new Error('Base45 byte overflow');
+          bytes.push(val);
+        }
+      }
+      return Uint8Array.from(bytes);
+    }
+
+    function decodeAttendanceQR(base45Str) {
+      const bytes = decodeBase45(base45Str);
+      if (bytes.length < 3 || (bytes.length - 3) % 3 !== 0) {
+        throw new Error('Invalid attendance payload length');
+      }
+
+      const version = (bytes[0] >> 4) & 0x0F;
+      if (version !== 1) throw new Error(`Unsupported payload version: ${version}`);
+
+      const bandCode = (bytes[0] >> 2) & 0x03;
+      const band = BANDS[bandCode];
+      if (!band) throw new Error(`Invalid band code: ${bandCode}`);
+
+      const dayOffset =
+        ((bytes[0] & 0x03) << 12) |
+        (bytes[1] << 4) |
+        ((bytes[2] >> 4) & 0x0F);
+
+      const dateObj = new Date(Date.UTC(2025, 0, 1) + dayOffset * 86400000);
+      const date = dateObj.toISOString().slice(0, 10);
+
+      const presentCount = (bytes.length - 3) / 3;
+      return { version, band, date, presentCount };
+    }
+
+    async function uploadPayload(payload) {
+      const url = getEndpointUrl();
+      if (!url) {
+        showStatus(scanStatus, 'warning', 'QR decoded! Configure an Upload Endpoint URL in Admin, then click Retry Upload.');
+        retryUploadBtn.style.display = 'block';
+        return;
+      }
+
+      retryUploadBtn.style.display = 'none';
+      showStatus(scanStatus, 'info', 'Uploading attendance to server...');
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'ingestQrAttendance',
+            payload
+          })
+        });
+
+        if (!res.ok) {
+          throw new Error(`Server returned HTTP ${res.status}`);
+        }
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          // Non-JSON 2xx response still counts as success
+        }
+
+        if (data && data.ok === false) {
+          throw new Error(data.error || 'Server rejected payload');
+        }
+
+        const absentInfo = data && typeof data.absentCount === 'number'
+          ? ` (${data.presentCount} present, ${data.absentCount} absent)`
+          : '';
+        showStatus(scanStatus, 'success', `✓ Attendance uploaded successfully!${absentInfo}`);
+      } catch (err) {
+        showStatus(scanStatus, 'error', `Upload failed: ${err.message}. Check your endpoint URL or connection and retry.`);
+        retryUploadBtn.style.display = 'block';
+      }
+    }
+
+    async function handleDecodedText(decodedText) {
+      const trimmed = decodedText.trim();
+      let summary;
+      try {
+        summary = decodeAttendanceQR(trimmed);
+      } catch (err) {
+        showStatus(scanStatus, 'error', `Not a valid Epping West Band QR code (${err.message}).`);
+        return;
+      }
+
+      lastScannedPayload = trimmed;
+      await stopScanner();
+
+      previewBand.textContent = summary.band;
+      previewDate.textContent = summary.date;
+      previewCount.textContent = String(summary.presentCount);
+      decodedPreview.style.display = 'block';
+
+      await uploadPayload(trimmed);
+    }
+
+    async function startScanner() {
+      if (isScanning) return;
+      hideStatus(scanStatus);
+      decodedPreview.style.display = 'none';
+      retryUploadBtn.style.display = 'none';
+
+      if (!window.Html5Qrcode) {
+        showStatus(scanStatus, 'error', 'QR scanner library failed to load. Please refresh the page.');
+        return;
+      }
+
+      try {
+        html5QrCode = new Html5Qrcode('reader');
+        isScanning = true;
+        startScanBtn.style.display = 'none';
+        stopScanBtn.style.display = 'block';
+        showStatus(scanStatus, 'info', 'Requesting camera access...');
+
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          (decodedText) => {
+            handleDecodedText(decodedText);
+          },
+          () => {
+            // Ignore per-frame decode misses
+          }
+        );
+
+        showStatus(scanStatus, 'info', 'Camera active — hold the QR code inside the frame.');
+      } catch (err) {
+        isScanning = false;
+        startScanBtn.style.display = 'block';
+        stopScanBtn.style.display = 'none';
+        showStatus(scanStatus, 'error', `Could not start camera: ${err.message || err}. Ensure camera permission is allowed and you are using HTTPS.`);
+      }
+    }
+
+    async function stopScanner() {
+      if (!html5QrCode || !isScanning) return;
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+      } catch {
+        // Ignore stop errors
+      }
+      isScanning = false;
+      startScanBtn.style.display = 'block';
+      stopScanBtn.style.display = 'none';
+    }
+
+    startScanBtn.addEventListener('click', startScanner);
+    stopScanBtn.addEventListener('click', stopScanner);
+    scanAgainBtn.addEventListener('click', startScanner);
+    retryUploadBtn.addEventListener('click', () => {
+      if (lastScannedPayload) uploadPayload(lastScannedPayload);
+    });
+    submitManualBtn.addEventListener('click', () => {
+      const val = manualPayloadInput.value.trim();
+      if (!val) {
+        showStatus(scanStatus, 'warning', 'Paste a Base45 string first.');
+        return;
+      }
+      handleDecodedText(val);
+    });
+
+    loadEndpoint();
+  </script>
+</body>
+</html>
