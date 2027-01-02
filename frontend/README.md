@@ -2,6 +2,9 @@
 
 A zero-dependency, offline-first attendance roll call prototype for **Epping West Band** (**Training**, **Intermediate**, and **Senior** bands). Designed to run on a dedicated hall tablet/laptop without internet access, while allowing parent volunteers to export a day's attendance via a compact QR code and admins to sync with a backend server when online.
 
+- **Live URL (Firebase Hosting):** https://ewps-band-roll-call.web.app
+- **Firebase Project:** `ewps-band-2027` (site: `ewps-band-roll-call`)
+
 ---
 
 ## Architecture & Views
@@ -36,7 +39,25 @@ Everything in the app is scoped to a single top-level **Current Rehearsal Band**
 * **Retention Policy (`pruneAttendance`):** Runs on startup (`loadState`) and immediately after `syncCachedDataToServer()`. Removes synced records older than `14` days (`SYNCED_TTL_DAYS`) and unsynced records older than `90` days (`UNSYNCED_MAX_DAYS`).
 * **Quota Protection (`saveAttendance`):** Catches `QuotaExceededError`, purges synced records first (and drops the oldest half of remaining records if still needed), and retries so student check-in never fails.
 
-> **Deployment Note:** When hosted on HTTPS (e.g., GitHub Pages), add a Service Worker (`sw.js`) if you need the tablet to reload the `index.html` shell after a full browser restart while offline.
+### Offline App Shell (`sw.js`)
+* [`sw.js`](sw.js) precaches `./` and `./index.html` (`ewb-kiosk-v1`) using a **stale-while-revalidate** strategy so the tablet can boot or reload offline and pick up updates in the background when online.
+* Non-`GET` and cross-origin requests (such as `script.google.com` API calls) bypass the cache and go directly to the network.
+* Registered automatically by `index.html` on `https:` or `localhost`.
+
+---
+
+## Local Testing & Deployment (Firebase Hosting)
+
+Configuration lives in [`firebase.json`](firebase.json) (site `ewps-band-roll-call`, `Cache-Control: no-cache` on `/sw.js`) and [`.firebaserc`](.firebaserc) (`ewps-band-2027`).
+
+```bash
+cd frontend
+# Local preview
+npx -y firebase-tools@latest emulators:start --only hosting
+
+# Deploy to Firebase Hosting
+npx -y firebase-tools@latest deploy --only hosting --project ewps-band-2027
+```
 
 ---
 
