@@ -18,12 +18,21 @@
 var SPREADSHEET_ID = '1F0f1znAZFNg3esPfTU9hpYxM-2AJCPQpbymw_edWyoU';
 var ATTENDANCE_SHEET = 'Attendance';
 
-var BANDS = {
-  Training:     { sheet: 'TB27', prefix: 't' },
-  Intermediate: { sheet: 'IB27', prefix: 'i' },
-  Senior:       { sheet: 'SB27', prefix: 's' }
-};
-var BAND_ORDER = ['Training', 'Intermediate', 'Senior'];
+var BAND_LIST = [
+  { name: 'Training',     sheet: 'TB27', prefix: 't', aliases: ['training', 'tb27', 'tb'] },
+  { name: 'Intermediate', sheet: 'IB27', prefix: 'i', aliases: ['intermediate', 'ib27', 'ib'] },
+  { name: 'Senior',       sheet: 'SB27', prefix: 's', aliases: ['senior', 'sb27', 'sb'] }
+];
+var BANDS = {};
+var BAND_ORDER = [];
+var BAND_ALIASES = {};
+BAND_LIST.forEach(function (cfg) {
+  BANDS[cfg.name] = cfg;
+  BAND_ORDER.push(cfg.name);
+  cfg.aliases.forEach(function (alias) {
+    BAND_ALIASES[alias] = cfg.name;
+  });
+});
 
 var ATTENDANCE_FIELDS = ['id', 'band', 'date', 'time', 'secOfDay',
                          'studentId', 'studentNum', 'studentName',
@@ -37,30 +46,26 @@ function doGet(e) {
   var params = (e && e.parameter) || {};
   try {
     if (params.action !== 'getRoster') {
-      return jsonResponse({ error: 'Unknown action: ' + (params.action || '(none)') });
+      return jsonResponse({ ok: false, error: 'Unknown action: ' + (params.action || '(none)') });
     }
     var bandName = normaliseBand(params.band);
     if (!bandName) {
       return jsonResponse({
+        ok: false,
         error: 'Unknown band: ' + (params.band || '(none)') +
                '. Expected Training, Intermediate or Senior.'
       });
     }
-    return jsonResponse({ band: bandName, students: getStudents(bandName) });
+    return jsonResponse({ ok: true, band: bandName, students: getStudents(bandName) });
   } catch (err) {
-    return jsonResponse({ error: String(err && err.message || err) });
+    return jsonResponse({ ok: false, error: String(err && err.message || err) });
   }
 }
 
 function normaliseBand(band) {
   if (!band) return null;
   var key = String(band).trim().toLowerCase();
-  var aliases = {
-    training: 'Training', tb27: 'Training', tb: 'Training',
-    intermediate: 'Intermediate', ib27: 'Intermediate', ib: 'Intermediate',
-    senior: 'Senior', sb27: 'Senior', sb: 'Senior'
-  };
-  return aliases[key] || null;
+  return BAND_ALIASES[key] || null;
 }
 
 function getStudents(bandName) {

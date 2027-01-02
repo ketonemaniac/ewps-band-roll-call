@@ -1496,22 +1496,26 @@
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        if (Array.isArray(data.students)) {
-          roster = [
-            ...roster.filter(s => s.band !== band),
-            ...data.students.slice(0, 127).map((s, idx) => ({
-              id: s.id || `${band}_${Date.now()}_${idx}`,
-              num: typeof s.num === 'number' ? s.num : idx,
-              name: s.name,
-              band,
-              instrument: s.instrument
-            }))
-          ];
-          saveRoster();
-          renderAll();
-          showToast(`✓ Synced ${Math.min(127, data.students.length)} ${band} Band students!`);
-          return;
+        if (data.ok === false || data.error) {
+          throw new Error(data.error || 'Server returned an error');
         }
+        if (!Array.isArray(data.students)) {
+          throw new Error('Invalid roster response from server');
+        }
+        roster = [
+          ...roster.filter(s => s.band !== band),
+          ...data.students.slice(0, 127).map((s, idx) => ({
+            id: s.id || `${band}_${Date.now()}_${idx}`,
+            num: typeof s.num === 'number' ? s.num : idx,
+            name: s.name,
+            band,
+            instrument: s.instrument
+          }))
+        ];
+        saveRoster();
+        renderAll();
+        showToast(`✓ Synced ${Math.min(127, data.students.length)} ${band} Band students!`);
+        return;
       } catch (err) {
         showToast('Roster sync failed: ' + err.message);
         return;
@@ -1543,6 +1547,10 @@
           })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.ok === false || data.error) {
+          throw new Error(data.error || 'Server returned an error');
+        }
       } catch (err) {
         showToast('Attendance sync failed: ' + err.message);
         return;
