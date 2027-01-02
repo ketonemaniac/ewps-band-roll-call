@@ -1,7 +1,7 @@
 /**
  * EWPS Band 2027 roster + attendance sync endpoint (one script, one URL).
  *
- * GET  {syncUrl}?action=getRoster&band=Training|Intermediate|Senior
+ * GET  {syncUrl}?action=getRoster&band=Training|Intermediate|Senior|all
  * POST {syncUrl}  { "action": "syncAttendance", "band": "Training",
  *                   "records": [ ... ] }
  * POST {syncUrl}  { "action": "ingestQrAttendance", "payload": "41G50..." }
@@ -48,12 +48,15 @@ function doGet(e) {
     if (params.action !== 'getRoster') {
       return jsonResponse({ ok: false, error: 'Unknown action: ' + (params.action || '(none)') });
     }
+    if (String(params.band || '').trim().toLowerCase() === 'all') {
+      return jsonResponse({ ok: true, band: 'all', rosters: getAllRosters() });
+    }
     var bandName = normaliseBand(params.band);
     if (!bandName) {
       return jsonResponse({
         ok: false,
         error: 'Unknown band: ' + (params.band || '(none)') +
-               '. Expected Training, Intermediate or Senior.'
+               '. Expected Training, Intermediate, Senior, or all.'
       });
     }
     return jsonResponse({ ok: true, band: bandName, students: getStudents(bandName) });
@@ -66,6 +69,15 @@ function normaliseBand(band) {
   if (!band) return null;
   var key = String(band).trim().toLowerCase();
   return BAND_ALIASES[key] || null;
+}
+
+function getAllRosters() {
+  var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var rosters = {};
+  BAND_ORDER.forEach(function (bandName) {
+    rosters[bandName] = getStudentsFromSpreadsheet(spreadsheet, bandName);
+  });
+  return rosters;
 }
 
 function getStudents(bandName) {

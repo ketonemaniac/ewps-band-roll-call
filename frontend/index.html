@@ -553,11 +553,11 @@
           <h2 id="adminRosterTitle">Manage & Sync Roster — Training Band</h2>
           <p class="stats-line">Sync the student list from the source of truth, or update members locally (max 127 per band).</p>
         </div>
-        <button id="syncRosterBtn" class="btn-primary">Sync Roster</button>
+        <button id="syncRosterBtn" class="btn-primary">Sync All Rosters</button>
       </div>
 
       <div class="form-row">
-        <input id="syncUrlInput" type="url" placeholder="Optional: Server / Google Apps Script API URL (blank = simulate API)" />
+        <input id="syncUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
         <button id="saveSyncUrlBtn" class="btn-secondary">Save URL</button>
       </div>
 
@@ -590,7 +590,7 @@
         </div>
         <div class="panel-actions">
           <button id="syncAttendanceBtn" class="btn-primary">Sync Cached Data to Server</button>
-          <button id="resetDemoBtn" class="btn-danger">Reset Demo Data</button>
+          <button id="clearCacheBtn" class="btn-danger">Clear Local Cache</button>
         </div>
       </div>
 
@@ -1066,47 +1066,17 @@
   const UNSYNCED_MAX_DAYS = 90; // ~1 school term safety cap
   const ADMIN_MAX_RENDERED_ROWS = 200;
 
+  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx0kt2YcaHxuVObWr_cUJBUMF6iAQiod0h7mVNVpQaTGBGu_HNclqMdMM7uBp2te54/exec';
+
   const KEYS = {
     ROSTER: 'ewb_roster_v2',
     ATTENDANCE: 'ewb_attendance_v2',
     SETTINGS: 'ewb_settings_v2'
   };
 
-  const DEMO_ROSTER = [
-    // Training Band (0..7)
-    { id: 't1', num: 0, name: 'Oliver Chen', band: 'Training', instrument: 'Trumpet' },
-    { id: 't2', num: 1, name: 'Chloe Patel', band: 'Training', instrument: 'Flute' },
-    { id: 't3', num: 2, name: 'Liam Nguyen', band: 'Training', instrument: 'Clarinet' },
-    { id: 't4', num: 3, name: 'Amelia Kim', band: 'Training', instrument: 'Alto Saxophone' },
-    { id: 't5', num: 4, name: 'Noah Williams', band: 'Training', instrument: 'Trombone' },
-    { id: 't6', num: 5, name: 'Mia Robinson', band: 'Training', instrument: 'Percussion' },
-    { id: 't7', num: 6, name: 'Ethan Park', band: 'Training', instrument: 'Clarinet' },
-    { id: 't8', num: 7, name: 'Sophia Zhang', band: 'Training', instrument: 'Flute' },
-
-    // Intermediate Band (0..7)
-    { id: 'i1', num: 0, name: 'Lucas Taylor', band: 'Intermediate', instrument: 'Alto Saxophone' },
-    { id: 'i2', num: 1, name: 'Grace Liu', band: 'Intermediate', instrument: 'Flute' },
-    { id: 'i3', num: 2, name: 'Henry Singh', band: 'Intermediate', instrument: 'Trumpet' },
-    { id: 'i4', num: 3, name: 'Zoe Martin', band: 'Intermediate', instrument: 'French Horn' },
-    { id: 'i5', num: 4, name: 'Jack Thompson', band: 'Intermediate', instrument: 'Bass Guitar' },
-    { id: 'i6', num: 5, name: 'Hannah Wu', band: 'Intermediate', instrument: 'Clarinet' },
-    { id: 'i7', num: 6, name: 'Leo Fernandez', band: 'Intermediate', instrument: 'Percussion' },
-    { id: 'i8', num: 7, name: 'Ruby Edwards', band: 'Intermediate', instrument: 'Euphonium' },
-
-    // Senior Band (0..7)
-    { id: 's1', num: 0, name: 'Charlotte Huang', band: 'Senior', instrument: 'Oboe' },
-    { id: 's2', num: 1, name: 'Daniel Sharma', band: 'Senior', instrument: 'Tenor Saxophone' },
-    { id: 's3', num: 2, name: 'Isabella Moore', band: 'Senior', instrument: 'Flute' },
-    { id: 's4', num: 3, name: 'Samuel Lee', band: 'Senior', instrument: 'Trumpet' },
-    { id: 's5', num: 4, name: 'Ella Campbell', band: 'Senior', instrument: 'Clarinet' },
-    { id: 's6', num: 5, name: 'Thomas Wright', band: 'Senior', instrument: 'Trombone' },
-    { id: 's7', num: 6, name: 'Ava Joshi', band: 'Senior', instrument: 'Percussion' },
-    { id: 's8', num: 7, name: 'Matthew Tran', band: 'Senior', instrument: 'Tuba' }
-  ];
-
   let roster = [];
   let attendance = [];
-  let settings = { activeBand: 'Training', syncUrl: '' };
+  let settings = { activeBand: 'Training', syncUrl: DEFAULT_SYNC_URL };
   let currentView = 'kiosk'; // 'kiosk' | 'volunteer' | 'admin'
   let adminUnlocked = false;
   let recentCheckIn = null;
@@ -1167,12 +1137,7 @@
 
   function loadState() {
     const savedRoster = localStorage.getItem(KEYS.ROSTER);
-    if (savedRoster) {
-      roster = JSON.parse(savedRoster);
-    } else {
-      roster = [...DEMO_ROSTER];
-      saveRoster();
-    }
+    roster = savedRoster ? JSON.parse(savedRoster) : [];
 
     const savedAttendance = localStorage.getItem(KEYS.ATTENDANCE);
     attendance = savedAttendance ? JSON.parse(savedAttendance) : [];
@@ -1181,6 +1146,9 @@
     const savedSettings = localStorage.getItem(KEYS.SETTINGS);
     if (savedSettings) {
       settings = { ...settings, ...JSON.parse(savedSettings) };
+    }
+    if (!settings.syncUrl) {
+      settings.syncUrl = DEFAULT_SYNC_URL;
     }
     if (!VALID_BANDS.includes(settings.activeBand)) {
       settings.activeBand = 'Training';
@@ -1487,42 +1455,64 @@
       : `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No cached attendance records for ${escapeHtml(band)} Band.</td></tr>`;
   }
 
+  function mapServerStudents(band, list) {
+    return list.slice(0, 127).map((s, idx) => ({
+      id: s.id || `${band}_${Date.now()}_${idx}`,
+      num: typeof s.num === 'number' ? s.num : idx,
+      name: s.name,
+      band,
+      instrument: s.instrument
+    }));
+  }
+
   async function syncRosterFromServer() {
-    const band = settings.activeBand;
-    // TODO: Connect to production server / Google Apps Script endpoint when ready
-    if (settings.syncUrl) {
-      try {
-        const url = `${settings.syncUrl}${settings.syncUrl.includes('?') ? '&' : '?'}action=getRoster&band=${encodeURIComponent(band)}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (data.ok === false || data.error) {
-          throw new Error(data.error || 'Server returned an error');
+    const syncUrl = settings.syncUrl || DEFAULT_SYNC_URL;
+    try {
+      const url = `${syncUrl}${syncUrl.includes('?') ? '&' : '?'}action=getRoster&band=all`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data.ok === false || data.error) {
+        throw new Error(data.error || 'Server returned an error');
+      }
+
+      if (data.rosters && typeof data.rosters === 'object') {
+        const nextRoster = [];
+        const counts = [];
+        for (const band of VALID_BANDS) {
+          const list = Array.isArray(data.rosters[band]) ? data.rosters[band] : [];
+          const mapped = mapServerStudents(band, list);
+          nextRoster.push(...mapped);
+          counts.push(`${band}: ${mapped.length}`);
         }
-        if (!Array.isArray(data.students)) {
-          throw new Error('Invalid roster response from server');
-        }
-        roster = [
-          ...roster.filter(s => s.band !== band),
-          ...data.students.slice(0, 127).map((s, idx) => ({
-            id: s.id || `${band}_${Date.now()}_${idx}`,
-            num: typeof s.num === 'number' ? s.num : idx,
-            name: s.name,
-            band,
-            instrument: s.instrument
-          }))
-        ];
+        roster = nextRoster;
         saveRoster();
         renderAll();
-        showToast(`✓ Synced ${Math.min(127, data.students.length)} ${band} Band students!`);
-        return;
-      } catch (err) {
-        showToast('Roster sync failed: ' + err.message);
+        showToast(`✓ Synced all bands (${counts.join(', ')})`);
         return;
       }
+
+      if (Array.isArray(data.students)) {
+        const band = settings.activeBand;
+        const mapped = mapServerStudents(band, data.students);
+        roster = [...roster.filter(s => s.band !== band), ...mapped];
+        saveRoster();
+        renderAll();
+        showToast(`✓ Synced ${mapped.length} ${band} Band students!`);
+        return;
+      }
+
+      throw new Error('Invalid roster response from server');
+    } catch (err) {
+      showToast('Roster sync failed: ' + err.message);
     }
-    saveRoster();
-    showToast(`✓ ${band} Band roster synced (prototype simulation).`);
+  }
+
+  function ensureActiveBandRoster() {
+    const hasBandRoster = roster.some(s => s.band === settings.activeBand);
+    if (!hasBandRoster) {
+      syncRosterFromServer();
+    }
   }
 
   async function syncCachedDataToServer() {
@@ -1534,27 +1524,25 @@
       return;
     }
 
-    // TODO: Connect to production server / Google Apps Script endpoint when ready
-    if (settings.syncUrl) {
-      try {
-        const res = await fetch(settings.syncUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({
-            action: 'syncAttendance',
-            band,
-            records: pending
-          })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (data.ok === false || data.error) {
-          throw new Error(data.error || 'Server returned an error');
-        }
-      } catch (err) {
-        showToast('Attendance sync failed: ' + err.message);
-        return;
+    const syncUrl = settings.syncUrl || DEFAULT_SYNC_URL;
+    try {
+      const res = await fetch(syncUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({
+          action: 'syncAttendance',
+          band,
+          records: pending
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data.ok === false || data.error) {
+        throw new Error(data.error || 'Server returned an error');
       }
+    } catch (err) {
+      showToast('Attendance sync failed: ' + err.message);
+      return;
     }
 
     const syncedIds = new Set(pending.map(r => r.id));
@@ -1639,6 +1627,7 @@
     clearTimeout(recentBannerTimer);
     qrPanel.classList.add('hidden');
     renderAll();
+    ensureActiveBandRoster();
   });
 
   searchInput.addEventListener('input', () => {
@@ -1660,9 +1649,11 @@
   document.getElementById('syncAttendanceBtn').addEventListener('click', syncCachedDataToServer);
 
   document.getElementById('saveSyncUrlBtn').addEventListener('click', () => {
-    settings.syncUrl = document.getElementById('syncUrlInput').value.trim();
+    const val = document.getElementById('syncUrlInput').value.trim();
+    settings.syncUrl = val || DEFAULT_SYNC_URL;
+    document.getElementById('syncUrlInput').value = settings.syncUrl;
     saveSettings();
-    showToast('API URL saved!');
+    showToast(val ? 'API URL saved!' : 'Reset to default API URL.');
   });
 
   document.getElementById('addStudentForm').addEventListener('submit', e => {
@@ -1691,21 +1682,23 @@
     showToast(`Added ${name} (#${num}) to ${band} Band`);
   });
 
-  document.getElementById('resetDemoBtn').addEventListener('click', () => {
-    if (!confirm('Reset demo roster and clear all cached attendance records?')) return;
-    roster = [...DEMO_ROSTER];
+  document.getElementById('clearCacheBtn').addEventListener('click', () => {
+    if (!confirm('Clear all locally cached roster and attendance records?')) return;
+    roster = [];
     attendance = [];
     recentCheckIn = null;
     saveRoster();
     saveAttendance();
     renderAll();
-    showToast('Demo data reset');
+    showToast('Local cache cleared — syncing roster...');
+    ensureActiveBandRoster();
   });
 
   // --- INIT ---
   loadState();
   document.getElementById('headerDateLabel').textContent = formatDisplayDate();
   renderAll();
+  ensureActiveBandRoster();
 
   if ('serviceWorker' in navigator &&
       (location.protocol === 'https:' ||

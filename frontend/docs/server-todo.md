@@ -20,7 +20,7 @@ All client requests target a single configurable base URL (`syncUrl`) set in the
 
 ## 1. Fetch Band Roster (`getRoster`)
 
-Called when **Admin → Sync Roster** is clicked. Replaces the client's locally cached roster for the selected band.
+Called when **Admin → Sync All Rosters** is clicked (or automatically on startup if local storage is empty). Pass `band=all` to fetch all bands in one request, or a specific band name to fetch a single band.
 
 ### Request
 ```http
@@ -32,9 +32,29 @@ GET {syncUrl}?action=getRoster&band={band}
 | Parameter | Type | Required | Values |
 | :--- | :--- | :--- | :--- |
 | `action` | string | Yes | `"getRoster"` |
-| `band` | string | Yes | `"Training"`, `"Intermediate"`, or `"Senior"` |
+| `band` | string | Yes | `"Training"`, `"Intermediate"`, `"Senior"`, or `"all"` |
 
-### Response (200 OK, application/json)
+### Response — All Bands (`band=all`, 200 OK, application/json)
+
+```JSON
+{
+  "ok": true,
+  "band": "all",
+  "rosters": {
+    "Training": [
+      { "id": "t1", "num": 0, "name": "Oliver Chen", "instrument": "Trumpet" }
+    ],
+    "Intermediate": [
+      { "id": "i1", "num": 0, "name": "Lucas Taylor", "instrument": "Alto Saxophone" }
+    ],
+    "Senior": [
+      { "id": "s1", "num": 0, "name": "Charlotte Huang", "instrument": "Oboe" }
+    ]
+  }
+}
+```
+
+### Response — Single Band (200 OK, application/json)
 
 ```JSON
 {
