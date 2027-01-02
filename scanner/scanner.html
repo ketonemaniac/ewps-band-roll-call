@@ -228,15 +228,87 @@
       margin-top: 2px;
     }
 
-    details {
-      margin-top: 8px;
-      font-size: 0.86rem;
+    /* Blocking Processing & Success Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
-    details summary {
-      cursor: pointer;
+    .modal-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .spinner {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 16px;
+      border: 5px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .modal-tick {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--success-bg);
+      color: var(--success);
+      display: grid;
+      place-items: center;
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .modal-subtitle {
+      margin: 0 0 16px;
       color: var(--muted);
-      font-weight: 600;
+      font-size: 0.92rem;
     }
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .modal-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+    }
+    .modal-stat .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .modal-stat .num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .modal-stat.present .num { color: var(--success); }
+    .modal-stat.absent .num { color: var(--text); }
   </style>
 </head>
 <body>
@@ -258,11 +330,13 @@
     <!-- 1. DAILY SCANNER VIEW -->
     <section id="scannerView" class="card">
       <h2>Scan Attendance QR Code</h2>
-      <p class="muted">Point your camera at the Parent Volunteer QR code on the rehearsal tablet. Camera permission will be requested.</p>
+      <p class="muted">Point your camera at the Parent Volunteer QR code, or upload a photo/screenshot of the QR code.</p>
 
       <div class="controls-row">
         <button id="startScanBtn" class="btn-primary" type="button">Start Camera &amp; Scan QR</button>
         <button id="stopScanBtn" class="btn-secondary" type="button" style="display:none; width:100%;">Stop Camera</button>
+        <button id="uploadImageBtn" class="btn-secondary" type="button" style="width:100%;">Upload QR Image</button>
+        <input id="qrFileInput" type="file" accept="image/*" class="hidden" />
       </div>
 
       <div id="reader">Camera preview will appear here</div>
@@ -289,15 +363,6 @@
           <button id="scanAgainBtn" class="btn-secondary" type="button" style="width:100%;">Scan Another QR Code</button>
         </div>
       </div>
-
-      <details>
-        <summary>Manual Payload Fallback (for testing)</summary>
-        <div class="field-group" style="margin-top:10px;">
-          <label for="manualPayload">Paste Base45 QR String</label>
-          <input id="manualPayload" type="text" placeholder="Paste Base45 string here..." />
-        </div>
-        <button id="submitManualBtn" class="btn-secondary" type="button">Decode &amp; Upload</button>
-      </details>
     </section>
 
     <!-- 2. ADMIN VIEW (PIN-protected) -->
@@ -316,6 +381,32 @@
     </section>
   </main>
 
+  <div id="statusModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div id="modalProcessing">
+        <div class="spinner" aria-hidden="true"></div>
+        <h3 class="modal-title" id="modalTitle">Processing QR Code...</h3>
+        <p class="modal-subtitle" id="modalProcessingMsg">Please wait while attendance is uploaded.</p>
+      </div>
+      <div id="modalSuccess" class="hidden">
+        <div class="modal-tick" aria-hidden="true">✓</div>
+        <h3 class="modal-title">Attendance Uploaded!</h3>
+        <p class="modal-subtitle" id="modalSuccessMeta">—</p>
+        <div class="modal-stats">
+          <div class="modal-stat present">
+            <div class="label">Present</div>
+            <div class="num" id="modalPresentCount">0</div>
+          </div>
+          <div class="modal-stat absent">
+            <div class="label">Absent</div>
+            <div class="num" id="modalAbsentCount">—</div>
+          </div>
+        </div>
+        <button id="modalCloseBtn" class="btn-primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const ENDPOINT_STORAGE_KEY = 'ewb_scanner_endpoint_v1';
     const DEFAULT_ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbx0kt2YcaHxuVObWr_cUJBUMF6iAQiod0h7mVNVpQaTGBGu_HNclqMdMM7uBp2te54/exec';
@@ -331,6 +422,8 @@
     const endpointStatus = document.getElementById('endpointStatus');
     const startScanBtn = document.getElementById('startScanBtn');
     const stopScanBtn = document.getElementById('stopScanBtn');
+    const uploadImageBtn = document.getElementById('uploadImageBtn');
+    const qrFileInput = document.getElementById('qrFileInput');
     const scanStatus = document.getElementById('scanStatus');
     const decodedPreview = document.getElementById('decodedPreview');
     const previewBand = document.getElementById('previewBand');
@@ -338,12 +431,21 @@
     const previewCount = document.getElementById('previewCount');
     const retryUploadBtn = document.getElementById('retryUploadBtn');
     const scanAgainBtn = document.getElementById('scanAgainBtn');
-    const manualPayloadInput = document.getElementById('manualPayload');
-    const submitManualBtn = document.getElementById('submitManualBtn');
+    const statusModal = document.getElementById('statusModal');
+    const modalProcessing = document.getElementById('modalProcessing');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalProcessingMsg = document.getElementById('modalProcessingMsg');
+    const modalSuccess = document.getElementById('modalSuccess');
+    const modalSuccessMeta = document.getElementById('modalSuccessMeta');
+    const modalPresentCount = document.getElementById('modalPresentCount');
+    const modalAbsentCount = document.getElementById('modalAbsentCount');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
 
     let html5QrCode = null;
     let isScanning = false;
+    let isProcessing = false;
     let lastScannedPayload = '';
+    let lastSummary = null;
     let currentView = 'scanner';
     let adminUnlocked = false;
 
@@ -471,16 +573,39 @@
       return { version, band, date, presentCount };
     }
 
-    async function uploadPayload(payload) {
+    function showProcessingModal(title, message) {
+      modalTitle.textContent = title;
+      modalProcessingMsg.textContent = message;
+      modalProcessing.classList.remove('hidden');
+      modalSuccess.classList.add('hidden');
+      statusModal.classList.remove('hidden');
+    }
+
+    function showSuccessModal(band, date, presentCount, absentCount) {
+      modalSuccessMeta.textContent = `${band} Band • ${date}`;
+      modalPresentCount.textContent = String(presentCount);
+      modalAbsentCount.textContent = typeof absentCount === 'number' ? String(absentCount) : '—';
+      modalProcessing.classList.add('hidden');
+      modalSuccess.classList.remove('hidden');
+      statusModal.classList.remove('hidden');
+    }
+
+    function hideModal() {
+      statusModal.classList.add('hidden');
+    }
+
+    async function uploadPayload(payload, summary) {
       const url = getEndpointUrl();
       if (!url) {
+        hideModal();
         showStatus(scanStatus, 'warning', 'QR decoded! Configure an Upload Endpoint URL in Admin, then click Retry Upload.');
         retryUploadBtn.style.display = 'block';
         return;
       }
 
       retryUploadBtn.style.display = 'none';
-      showStatus(scanStatus, 'info', 'Uploading attendance to server...');
+      hideStatus(scanStatus);
+      showProcessingModal('Uploading Attendance...', 'Please wait while the server saves the roll call.');
 
       try {
         const res = await fetch(url, {
@@ -507,35 +632,76 @@
           throw new Error(data.error || 'Server rejected payload');
         }
 
-        const absentInfo = data && typeof data.absentCount === 'number'
-          ? ` (${data.presentCount} present, ${data.absentCount} absent)`
-          : '';
-        showStatus(scanStatus, 'success', `✓ Attendance uploaded successfully!${absentInfo}`);
+        const band = (data && data.band) || (summary && summary.band) || 'Band';
+        const date = (data && data.date) || (summary && summary.date) || '';
+        const present = (data && typeof data.presentCount === 'number')
+          ? data.presentCount
+          : (summary ? summary.presentCount : 0);
+        const absent = data && typeof data.absentCount === 'number' ? data.absentCount : null;
+
+        showSuccessModal(band, date, present, absent);
       } catch (err) {
+        hideModal();
         showStatus(scanStatus, 'error', `Upload failed: ${err.message}. Check your endpoint URL or connection and retry.`);
         retryUploadBtn.style.display = 'block';
       }
     }
 
     async function handleDecodedText(decodedText) {
-      const trimmed = decodedText.trim();
-      let summary;
+      if (isProcessing) return;
+      isProcessing = true;
       try {
-        summary = decodeAttendanceQR(trimmed);
-      } catch (err) {
-        showStatus(scanStatus, 'error', `Not a valid Epping West Band QR code (${err.message}).`);
+        const trimmed = decodedText.trim();
+        let summary;
+        try {
+          summary = decodeAttendanceQR(trimmed);
+        } catch (err) {
+          hideModal();
+          showStatus(scanStatus, 'error', `Not a valid Epping West Band QR code (${err.message}).`);
+          return;
+        }
+
+        lastScannedPayload = trimmed;
+        lastSummary = summary;
+        showProcessingModal('QR Code Read', 'Uploading attendance to server...');
+        await stopScanner();
+
+        previewBand.textContent = summary.band;
+        previewDate.textContent = summary.date;
+        previewCount.textContent = String(summary.presentCount);
+        decodedPreview.style.display = 'block';
+
+        await uploadPayload(trimmed, summary);
+      } finally {
+        isProcessing = false;
+      }
+    }
+
+    async function handleImageUpload(file) {
+      if (!file || isProcessing) return;
+      if (!window.Html5Qrcode) {
+        showStatus(scanStatus, 'error', 'QR scanner library failed to load. Please refresh the page.');
         return;
       }
 
-      lastScannedPayload = trimmed;
-      await stopScanner();
+      hideStatus(scanStatus);
+      decodedPreview.style.display = 'none';
+      retryUploadBtn.style.display = 'none';
+      showProcessingModal('Reading QR Image...', 'Scanning uploaded image for attendance QR code.');
 
-      previewBand.textContent = summary.band;
-      previewDate.textContent = summary.date;
-      previewCount.textContent = String(summary.presentCount);
-      decodedPreview.style.display = 'block';
-
-      await uploadPayload(trimmed);
+      try {
+        await stopScanner();
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode('reader');
+        }
+        const decodedText = await html5QrCode.scanFile(file, false);
+        await handleDecodedText(decodedText);
+      } catch (err) {
+        hideModal();
+        showStatus(scanStatus, 'error', `Could not read QR code from image (${err.message || err}).`);
+      } finally {
+        qrFileInput.value = '';
+      }
     }
 
     async function startScanner() {
@@ -591,18 +757,22 @@
 
     startScanBtn.addEventListener('click', startScanner);
     stopScanBtn.addEventListener('click', stopScanner);
+    uploadImageBtn.addEventListener('click', () => qrFileInput.click());
+    qrFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleImageUpload(file);
+    });
     scanAgainBtn.addEventListener('click', startScanner);
-    retryUploadBtn.addEventListener('click', () => {
-      if (lastScannedPayload) uploadPayload(lastScannedPayload);
-    });
-    submitManualBtn.addEventListener('click', () => {
-      const val = manualPayloadInput.value.trim();
-      if (!val) {
-        showStatus(scanStatus, 'warning', 'Paste a Base45 string first.');
-        return;
+    retryUploadBtn.addEventListener('click', async () => {
+      if (!lastScannedPayload || isProcessing) return;
+      isProcessing = true;
+      try {
+        await uploadPayload(lastScannedPayload, lastSummary);
+      } finally {
+        isProcessing = false;
       }
-      handleDecodedText(val);
     });
+    modalCloseBtn.addEventListener('click', hideModal);
 
     loadEndpoint();
   </script>

@@ -11,8 +11,8 @@ A lightweight, mobile-friendly web scanner for parent volunteers and band coordi
 
 ### 1. Daily Scanner View *(Default)*
 * **Camera QR Scanning:** Uses [`html5-qrcode`](https://github.com/mebjas/html5-qrcode) (`facingMode: "environment"`) over HTTPS to request camera access and scan the Base45 QR code off the rehearsal tablet.
-* **Client-Side Validation & Preview:** Decodes the 3-byte binary header locally before uploading, displaying **Band** (`Training`, `Intermediate`, or `Senior`), **Date** (`YYYY-MM-DD`), and **Present** student count. Non-band QR codes are rejected immediately.
-* **Manual Payload Fallback:** Collapsible `<details>` section for pasting a raw Base45 string during desktop testing.
+* **Image Upload Scanning:** Supports uploading a photo or screenshot of the QR code (`Upload QR Image`) via `html5-qrcode`'s `scanFile` without starting the camera.
+* **Client-Side Validation & Blocking Status Modal:** Decodes the 3-byte binary header locally before uploading, blocks input with a spinner modal while reading/uploading, and displays a confirmation modal with a green checkmark, **Band**, **Date**, **Present**, and **Absent** counts on success.
 
 ### 2. Admin View *(Prototype PIN: `1234`)*
 * **Upload Endpoint Configuration:** Displays and manages the target `syncUrl` endpoint.
