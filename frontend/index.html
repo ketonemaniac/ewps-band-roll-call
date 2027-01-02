@@ -1245,6 +1245,13 @@
       return;
     }
 
+    const todayRecordsByStudent = new Map();
+    for (const r of attendance) {
+      if (r.date === today && r.band === band) {
+        todayRecordsByStudent.set(r.studentId, r);
+      }
+    }
+
     const tokens = query.split(/\s+/).filter(Boolean);
     const matches = roster
       .filter(s => s.band === band)
@@ -1252,7 +1259,12 @@
         const lowerName = s.name.toLowerCase();
         return tokens.every(tok => lowerName.includes(tok));
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => {
+        const aChecked = todayRecordsByStudent.has(a.id) ? 1 : 0;
+        const bChecked = todayRecordsByStudent.has(b.id) ? 1 : 0;
+        if (aChecked !== bChecked) return aChecked - bChecked;
+        return a.name.localeCompare(b.name);
+      });
 
     if (matches.length === 0) {
       typeaheadArea.innerHTML = `
@@ -1265,9 +1277,7 @@
     typeaheadArea.innerHTML = `
       <div class="typeahead-results">
         ${matches.map(student => {
-          const record = attendance.find(
-            r => r.date === today && r.band === band && r.studentId === student.id
-          );
+          const record = todayRecordsByStudent.get(student.id);
           return `
             <div class="match-row ${record ? 'checked-in' : ''}">
               <div>
