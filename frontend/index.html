@@ -654,7 +654,7 @@
 
   function packAttendanceToBase45(band, dateStr, records, bandRoster) {
     const version = 1;
-    const bandCode = BAND_INDEX[band] ?? 0;
+    const bandCode = BAND_INDEX[band] != null ? BAND_INDEX[band] : 0;
     const dayOffset = daysSinceEpoch2025(dateStr);
 
     const bytes = new Uint8Array(3 + records.length * 3);
@@ -662,15 +662,19 @@
     bytes[1] = (dayOffset >> 4) & 0xFF;
     bytes[2] = (dayOffset & 0x0F) << 4;
 
+    const getRecordStudentNum = (rec) => {
+      if (rec.studentNum != null) return rec.studentNum;
+      const match = bandRoster.find(s => s.id === rec.studentId);
+      return match && match.num != null ? match.num : 0;
+    };
+
     const sortedRecords = [...records].sort((a, b) => {
-      const numA = a.studentNum ?? bandRoster.find(s => s.id === a.studentId)?.num ?? 0;
-      const numB = b.studentNum ?? bandRoster.find(s => s.id === b.studentId)?.num ?? 0;
-      return numA - numB;
+      return getRecordStudentNum(a) - getRecordStudentNum(b);
     });
 
     sortedRecords.forEach((rec, idx) => {
-      const studentNum = (rec.studentNum ?? bandRoster.find(s => s.id === rec.studentId)?.num ?? 0) & 0x7F;
-      const secOfDay = Math.max(0, Math.min(86399, rec.secOfDay ?? 0));
+      const studentNum = getRecordStudentNum(rec) & 0x7F;
+      const secOfDay = Math.max(0, Math.min(86399, rec.secOfDay != null ? rec.secOfDay : 0));
 
       const offset = 3 + idx * 3;
       bytes[offset] = ((studentNum & 0x7F) << 1) | ((secOfDay >> 16) & 0x01);
@@ -1442,7 +1446,7 @@
             <td>${escapeHtml(r.date)}</td>
             <td>${escapeHtml(r.time)}</td>
             <td><span class="badge badge-${r.band}">${r.band}</span></td>
-            <td><code>#${r.studentNum ?? '?'}</code></td>
+            <td><code>#${r.studentNum != null ? r.studentNum : '?'}</code></td>
             <td><strong>${escapeHtml(r.studentName)}</strong></td>
             <td>${escapeHtml(r.instrument)}</td>
             <td>
